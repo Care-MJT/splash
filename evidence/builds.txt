@@ -1,0 +1,36 @@
+Inco Splash 1.9.3
+Pinned source 0f6074d4fb75d46f692ba410fe993916ae7b6cec
+Host Apple M5 Max, GPU family 10, 40 GPU cores, 128 GiB
+macOS 27.0.1 (26A434), Xcode 27.0 (27A266a)
+Native arm64, Metal 4.0, -O3, macOS deployment target 26.4
+No model or adapter. The test generates synthetic weights.
+
+Targets
+make -j3 build/engine-tests/gguf-projection build/engine-tests/production-and-test.metallib
+
+SHA-256 for each standalone variant, test executable then combined test library
+
+Original Inco 1.9.3, eight saved GPU runs
+b13c72a8a402f0b332b8b020f80f6d761cd731f82aa07aef9c602c1a438c7d74
+2efd59fa63381577a8e93d9d406c1a15bf7bd28eabcae3571f18828913be3bba
+
+Only projection-checks.patch, host test and build
+46447b3ab823b1097882d24c95844c7b38baa60893ff348ee66cf9ae2f3b4aee
+2efd59fa63381577a8e93d9d406c1a15bf7bd28eabcae3571f18828913be3bba
+
+Only 1536-on-1.9.3.patch, build and static kernel memory check
+b13c72a8a402f0b332b8b020f80f6d761cd731f82aa07aef9c602c1a438c7d74
+3844054efdc47aaf5639bf67fc3f0b5e01ad928cad6d46658ab72294232f28e2
+
+Only experiment-int8-pairs.patch, build and static kernel memory check
+b13c72a8a402f0b332b8b020f80f6d761cd731f82aa07aef9c602c1a438c7d74
+a91f0ab11204bb440e482a8da1c2b0bfc170bd5767de4a25896410116a5900d6
+
+python3.13 dev/tools/check_kernel_memory.py build/metal/*/*.air
+1536
+kernel memory: 2037 kernels of 62 files
+int8
+kernel memory: 2037 kernels of 62 files
+
+Rebuild checks
+The checks-only build was repeated from the public 1.9.3 tag. Its peeled commit matched the pinned source. The full-index diff, binary and combined library matched the local variant. Host controls exited 0. Both matrix-only builds produced identical combined libraries. The checks-only library matched the original unmodified upstream library.

@@ -1,0 +1,14 @@
+2026-12-28 11:07:15.715 gguf-projection[96094:51671657] Metal GPU Validation Enabled
+int8 activations: 5 rows of K 1216 in storage of 8, each code at its byte and each group's scales bit for bit by the int8-activation rule, NaN scales for a NaN or an infinity, nothing past the rows ok
+int8 decode (PQ2_0): 144 plans (single, gate/up in one and two passes, residual, fp32, fused; 1-4 lanes, every split), every value within the fp32 rounding of the exact int8 products, lanes and pass modes bitwise, fp32 rounding to bf16's; 36 production plans in int8 activations within it; a non-finite input leaves its row alone not finite ok
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+  FAIL q4ku fused plain 96 rows K 5120: q4k's columns differ from its own projection's
+int8 prefill: 2 of 15 formats, af4g64 fused with af5g64, af8g64 and q80 and iq3xxs with q4k and q80, K 1280 and 5120 (q80 320 too), plain/residual/up-with-gate over 224-, 168-, 136- and 65-row chunks with and without outliers, 600, 260 and 128 rows, 640 at K 12288 and the 2048-row budget: worst added relative RMS 0.004672, worst error from the inputs rounded per group 1.062791x the bf16 tile's; row tiles stacked by 3 to 8 in their threadgroups, as their dispatches bind them, and alone, on walks of 4, 8 and 32, bitwise, in bf16 and fp32; a fused projection quantized once a layout and a GEMM a format, each segment's columns bitwise its own; last rows, leading inputs and an up on its gate's codes (4- and 8-bit affine and q80 gates) bitwise, a pair as one plan too; a non-finite input leaves its row alone not finite FAIL (8 failures)
+int8 prefill edges: q80 and q4k rows of zeros, zero groups, one value, one input a group, groups 1e-4..1e3, 1e36, 1e20, 1e-20, 1e-29, 5e-31 (coded as zeros), rint ties, +-m and +-1; weights of subnormal and zero d and saturated codes at K 1024 and 25600: 40 classes, worst relative RMS 0.0046475212 (added 0.00433700407), worst error from the rounded inputs 1.01559019x the bf16 tile's, 10240 outputs of inputs coded as zeros exactly 0; planner: q80+q6k bf16 tile, q80 and q80+f32 int8 tile ok
+gguf-projection: FAIL (8 failures)

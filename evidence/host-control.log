@@ -1,0 +1,3 @@
+  FAIL injected gate error: gate of lane 1 differs from its one-lane projection
+  FAIL injected output error: lane 1 differs from its one-lane projection
+PASS both deliberate errors detected, both controls clean, IQ2_XS/Q2_K and Q4KU verified

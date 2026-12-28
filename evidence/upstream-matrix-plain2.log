@@ -1,0 +1,18 @@
+matrix decode: 1 of 55 formats, K 2048, 1-16 lanes, S 1-8, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix fused: three segments in 1 of 55 format triples, K 2048, 1-4 lanes, S 1-8 within fp64 and equal to each segment's projection ok
+matrix row groups at K 2048, 40-192 rows walked at once, S 1 and 4, plain, residual, up-with-gate and fused, within fp64 and every row its 64-row plan's bits ok
+matrix row groups at K 8192, 80-176 rows walked in blocks of 2, S 1 and 4, plain, residual, up-with-gate and fused, within fp64 and every row its 64-row plan's bits ok
+matrix row groups at K 8192, 200-512 rows walked in blocks of 4, S 1 and 4, plain, residual, up-with-gate and fused, within fp64 and every row its 64-row plan's bits ok
+Q4_K matrix decode, plain and fused 33-48 rows equal to a 64-row plan and within fp64 ok
+matrix decode: 0 of 1 formats, K 192, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 4 formats, K 320, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 4 formats, K 640, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 1 formats, K 1152, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 2 formats, K 320, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 2 formats, K 640, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 2 formats, K 1152, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 128, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 384, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 640, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 896, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+gguf-projection: PASS

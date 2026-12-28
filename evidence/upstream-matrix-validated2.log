@@ -1,0 +1,27 @@
+2026-12-28 11:07:04.303 gguf-projection[96010:51670889] Metal GPU Validation Enabled
+  FAIL q2k dense gate/up S=4 L=6: 914 values outside the fp64 bound; the gate of row 0 column 96 is -1.984375, not in [-2.25, -2.21875]
+  FAIL q2k dense gate/up S=4 L=6: lane 0 differs from its one-lane projection
+  FAIL q2k dense gate/up S=4 L=6: lane 1 differs from its one-lane projection
+  FAIL q2k dense gate/up S=4 L=6: lane 2 differs from its one-lane projection
+  FAIL q2k dense gate/up S=4 L=6: lane 3 differs from its one-lane projection
+  FAIL q2k dense gate/up S=4 L=7: 681 values outside the fp64 bound; the gate of row 32 column 32 is 0.172851562, not in [0.0971679688, 0.121582031]
+  FAIL q2k dense gate/up S=4 L=7: lane 4 differs from its one-lane projection
+  FAIL q2k dense gate/up S=4 L=7: lane 5 differs from its one-lane projection
+matrix decode: 1 of 55 formats, K 2048, 1-16 lanes, S 1-8, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's FAIL (33 failures)
+matrix fused: three segments in 1 of 55 format triples, K 2048, 1-4 lanes, S 1-8 within fp64 and equal to each segment's projection ok
+matrix row groups at K 2048, 40-192 rows walked at once, S 1 and 4, plain, residual, up-with-gate and fused, within fp64 and every row its 64-row plan's bits ok
+matrix row groups at K 8192, 80-176 rows walked in blocks of 2, S 1 and 4, plain, residual, up-with-gate and fused, within fp64 and every row its 64-row plan's bits ok
+matrix row groups at K 8192, 200-512 rows walked in blocks of 4, S 1 and 4, plain, residual, up-with-gate and fused, within fp64 and every row its 64-row plan's bits ok
+Q4_K matrix decode, plain and fused 33-48 rows equal to a 64-row plan and within fp64 ok
+matrix decode: 0 of 1 formats, K 192, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 4 formats, K 320, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 4 formats, K 640, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 1 formats, K 1152, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 2 formats, K 320, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 2 formats, K 640, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 2 formats, K 1152, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 128, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 384, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 640, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+matrix decode: 0 of 9 formats, K 896, 1-16 lanes, S 1-1, plain/residual/gate-up/hyper-low, dense and sparse inputs within fp64, lanes equal to one-lane projections, fp32 plain outputs rounding to bf16's ok
+gguf-projection: FAIL (33 failures)

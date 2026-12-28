@@ -1,0 +1,37 @@
+diff --git a/runtime/metal/kernels/common/gguf_prefill_int8_tile.h b/runtime/metal/kernels/common/gguf_prefill_int8_tile.h
+index a353e964..fdf3e8cf 100644
+--- a/runtime/metal/kernels/common/gguf_prefill_int8_tile.h
++++ b/runtime/metal/kernels/common/gguf_prefill_int8_tile.h
+@@ -78,10 +78,8 @@ __attribute__((always_inline)) inline void int8_group_sums(device const uchar *w
+   auto acc0 = op.template get_destination_cooperative_tensor<decltype(ct_a), decltype(ct_b), int32_t>();
+   auto acc1 = op.template get_destination_cooperative_tensor<decltype(ct_a), decltype(ct_b), int32_t>();
+ 
+-#pragma unroll
+-  for (int f = 0; f < Fragments; ++f)
+-#pragma unroll
+-    for (int e = 0; e < kInt8Elements; ++e) sums[f][e] = 0.0f;
++  // Keep the two row fragments of each element together for the full K loop.
++  float2 totals[kInt8Elements] = {};
+ 
+   // A column tile never straddles two plane tiles, so all of the lane's weight columns lie in one.
+   const uint n_lane = column0 + coord.y;
+@@ -139,7 +137,7 @@ __attribute__((always_inline)) inline void int8_group_sums(device const uchar *w
+ #pragma unroll
+       for (int f = 0; f < Fragments; ++f) {
+         const float2 sa = c.sa[f][(e & 7) >> 2];
+-        sums[f][e] = fma(sa.x * sz.x, float(f ? acc1[e] : acc0[e]), fma(sz.y, sa.y, sums[f][e]));
++        totals[e][f] = fma(sa.x * sz.x, float(f ? acc1[e] : acc0[e]), fma(sz.y, sa.y, totals[e][f]));
+       }
+     }
+   };
+@@ -176,6 +174,10 @@ __attribute__((always_inline)) inline void int8_group_sums(device const uchar *w
+     if constexpr (!Early && !kUniform) weight_scales(g, c), row_scales(g, c);
+     group_fold(c);
+   }
++#pragma unroll
++  for (int f = 0; f < Fragments; ++f)
++#pragma unroll
++    for (int e = 0; e < kInt8Elements; ++e) sums[f][e] = totals[e][f];
+ }
+ 
+ // The simdgroups that share a tile: the first stores its sums plus the other parts', or times its gate's.

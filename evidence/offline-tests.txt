@@ -1,0 +1,8 @@
+test_incomplete_is_never_green (test_reproduce.Audit.test_incomplete_is_never_green) ... ok
+test_original (test_reproduce.Audit.test_original) ... ok
+test_replay (test_reproduce.Audit.test_replay) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.008s
+
+OK

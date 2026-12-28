@@ -1,0 +1,8 @@
+upstream-matrix-plain 0
+upstream-int8-plain 0
+upstream-matrix-validated 1
+upstream-int8-validated 1
+upstream-matrix-validated2 1
+upstream-int8-validated2 1
+upstream-matrix-plain2 0
+upstream-int8-plain2 0
