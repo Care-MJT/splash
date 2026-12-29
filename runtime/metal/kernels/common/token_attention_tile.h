@@ -1,6 +1,7 @@
 #pragma once
 
 #include "metal/abi/TokenAttention.h"
+#include "metal/kernels/common/sgmatrix.h"
 #include "metal/kernels/common/chunk_softmax.h"
 #include "metal/kernels/common/kv_extent.h"
 #include "metal/kernels/common/matmul_lanes.h"
@@ -237,6 +238,14 @@ struct TokenAttentionStaged {
     constexpr ushort H = kTokenHeads, D = kTokenDimension, OwnHeads = H / kTokenSimdgroups;
     constexpr uint Chunks = D * sizeof(CacheElement) / 16;
     constexpr bool Quantized = SplashKvFormat<CacheElement>::TokenScales;
+#if SPLASH_TEST_TOKEN_SGF
+    static_assert(H == 16 && Step == 32 && D == 256 && kTokenSimdgroups == 8, "each simdgroup owns 8 x 64");
+    const sgmatrix::Lane pos = sgmatrix::lane_map(lane);
+    const uint headRow = (sg / 4) * 8 + pos.fm;
+    const uint indexColumn = (sg % 4) * 8 + pos.fn;
+    const uint valueColumn = (sg % 4) * 64 + pos.fn;
+    float2 running[8] = {};
+#else
     constexpr auto qk_descriptor =
         matmul2d_descriptor(H, Step, D, false, true, false, matmul2d_descriptor::mode::multiply);
     constexpr auto pv_descriptor =
@@ -250,6 +259,7 @@ struct TokenAttentionStaged {
     auto running = pv.template get_destination_cooperative_tensor<decltype(weights), decltype(staged), float>();
 #pragma unroll
     for (ushort e = 0; e < H; ++e) running[e] = 0.0f;
+#endif
     x.softmax.start(tid);
     // A thread's words of the stage, and where the step's keys and values keep them.
     constexpr uint Words = Step * Chunks / TOKEN_ATTENTION_THREADS;
@@ -272,11 +282,25 @@ struct TokenAttentionStaged {
       }
       stage(keys);
       threadgroup_barrier(mem_flags::mem_threadgroup);
+#if SPLASH_TEST_TOKEN_SGF
+      // One 8 by 8 block of Q K^T per simdgroup. Keep the online softmax unchanged.
+      float2 dots = 0.0f;
+#pragma clang loop unroll(disable)
+      for (uint k = 0; k < D; k += 8) {
+        device const bfloat *q = source.queries + headRow * D + k + pos.fn;
+        threadgroup const CacheElement *key = x.stage + indexColumn * D + k + pos.fm;
+        sgmatrix::mma_acc<float>(dots, float2(q[0], q[1]), float2(key[0], key[D]));
+      }
+      x.scores[headRow * Step + indexColumn] = dots.x;
+      x.scores[headRow * Step + indexColumn + 1] = dots.y;
+      threadgroup_barrier(mem_flags::mem_threadgroup);
+#else
       auto dots = qk.template get_destination_cooperative_tensor<decltype(queries), decltype(staged), float>();
       qk.run(queries, staged, dots);
       threadgroup_barrier(mem_flags::mem_threadgroup);
       dots.store(scores);
       threadgroup_barrier(mem_flags::mem_threadgroup);
+#endif
       const bool held = first + lane < source.end;
       const float2 scales = Quantized ? x.scales[lane] : 1.0f;
       const float height = Quantized ? log2(max(scales.y, SplashChunkLeastValueScale)) : 0.0f;
@@ -294,15 +318,38 @@ struct TokenAttentionStaged {
       }
       stage(values);
       threadgroup_barrier(mem_flags::mem_threadgroup);
+#if SPLASH_TEST_TOKEN_SGF
+#pragma unroll
+      for (uint j = 0; j < 8; ++j) running[j] *= x.softmax.rescale[headRow];
+#pragma unroll
+      for (uint k = 0; k < Step; k += 8) {
+        threadgroup const half *w = x.weights + headRow * Step + k + pos.fn;
+        const float2 pair(w[0], w[1]);
+#pragma unroll
+        for (uint j = 0; j < 8; ++j) {
+          threadgroup const CacheElement *v = x.stage + (k + pos.fm) * D + valueColumn + 8 * j;
+          sgmatrix::mma_acc<float>(running[j], pair, float2(v[0], v[1]));
+        }
+      }
+#else
 #pragma unroll
       for (ushort e = 0; e < H; ++e) running[e] *= x.softmax.rescale[running.get_multidimensional_index(e)[1]];
       pv.run(weights, staged, running);
+#endif
       threadgroup_barrier(mem_flags::mem_threadgroup);
     }
+#if SPLASH_TEST_TOKEN_SGF
+#pragma unroll
+    for (uint j = 0; j < 8; ++j) {
+      finish(running[j].x, x.softmax.sums[headRow], headRow, valueColumn + 8 * j);
+      finish(running[j].y, x.softmax.sums[headRow], headRow, valueColumn + 8 * j + 1);
+    }
+#else
 #pragma unroll
     for (ushort e = 0; e < H; ++e) {
       const auto index = running.get_multidimensional_index(e);
       finish(float(running[e]), x.softmax.sums[index[1]], uint(index[1]), uint(index[0]));
     }
+#endif
   }
 };

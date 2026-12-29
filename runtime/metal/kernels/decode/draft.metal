@@ -1,6 +1,9 @@
 #include "metal/abi/KernelABI.h"
 #include "metal/kernels/common/draft_context_kv.h"
 #include "metal/kernels/common/draft_attention_sgf.h"
+#if SPLASH_TEST_DRAFT_SGF
+#include "metal/kernels/common/draft_k128_test.h"
+#endif
 #include "metal/kernels/common/draft_context_window.h"
 #include "metal/kernels/common/lane_table.h"
 #include "metal/kernels/common/rms_inverse.h"
@@ -193,6 +196,18 @@ inline void draft_attention_split_phase(
     threadgroup float *score_storage, threadgroup float *row_max,
     threadgroup float *row_sum, threadgroup float *previous_scale,
     uint thread_index, uint lane, uint simd_group) {
+#if SPLASH_TEST_DRAFT_SGF
+  // Retain the K128 launch ABI. Four simdgroups cover the 32 query rows.
+  // No threadgroup barriers occur in this branch.
+  if (simd_group >= 4) return;
+  (void)row_max; (void)row_sum; (void)previous_scale; (void)thread_index;
+  static_assert(SPLASH_DRAFT_ATTENTION_ROWS * SPLASH_DRAFT_ATTENTION_TILE >=
+                4 * 32 * (SPLASH_DRAFT_HEAD_DIMENSION / 8), "query workspace");
+  draft_k128_test::split_phase_sgf<Causal, SPLASH_DRAFT_ATTENTION_TILE, Rows>(
+      queries, keys, values, query_keys, query_values, partial, value_stride,
+      cache_length, split, splits, reinterpret_cast<threadgroup uint *>(score_storage),
+      simd_group, lane);
+#else
   constexpr ushort M = SPLASH_DRAFT_ATTENTION_ROWS, N = SPLASH_DRAFT_ATTENTION_TILE,
                    D = SPLASH_DRAFT_HEAD_DIMENSION, TileK = 64;
   constexpr uint Window = SPLASH_DRAFT_SLIDING_WINDOW;
@@ -427,6 +442,7 @@ inline void draft_attention_split_phase(
     partial[M * D + thread_index] = row_max[thread_index];
     partial[M * D + M + thread_index] = row_sum[thread_index];
   }
+#endif
 }
 
 // Combines the splits in fixed order, so the result does not depend on which finished first; output

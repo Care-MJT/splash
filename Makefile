@@ -63,6 +63,14 @@ MACOS_MIN_VERSION := 26.4
 MACOS_TARGET_FLAG := -mmacosx-version-min=$(MACOS_MIN_VERSION)
 PROD_METALFLAGS := -std=metal4.0 -O3 -Wall -Wextra -Werror -Iruntime \
 	$(MACOS_TARGET_FLAG)
+# Opt-in compiler workaround for the M1 Max on macOS 27.3.1.
+# This is a separate build configuration. Metal validation stays independent.
+SPLASH_SGF_COMPAT ?= 0
+ifeq ($(SPLASH_SGF_COMPAT),1)
+PROD_METALFLAGS += -DSPLASH_TEST_TOKEN_SGF=1 -DSPLASH_TEST_DRAFT_SGF=1
+else ifneq ($(SPLASH_SGF_COMPAT),0)
+$(error SPLASH_SGF_COMPAT must be 0 or 1)
+endif
 ENGINE_CXXFLAGS := -std=c++20 -O3 -Wall -Wextra -Werror -Iruntime \
 	$(MACOS_TARGET_FLAG)
 ENGINE_OBJCXXFLAGS := $(ENGINE_CXXFLAGS) -fobjc-arc

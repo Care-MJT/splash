@@ -1,4 +1,5 @@
 #include "metal/abi/TokenIndexer.h"
+#include "metal/kernels/common/sgmatrix.h"
 #include "metal/kernels/common/int8_activations.h"
 #include "metal/kernels/common/kv_extent.h"
 #include "metal/kernels/common/lane_table.h"
@@ -129,12 +130,18 @@ constant constexpr ushort kTileRows = TOKEN_INDEXER_SCORE_ROWS, kTileScores = kT
 template <bool Sampled, class Store>
 inline void token_index_tiles(device float *projected, device const SplashLaneRows *layout,
                               constant TokenIndexerParams &p, constant ulong *tables, uint3 group, uint3 groups,
-                              uint sg, Store store) {
+                              uint sg, uint simdLane, Store store) {
 #pragma clang fp reassociate(off)
   constexpr ushort R = kTileRows, N = kPageTokens, D = kDimension;
   constexpr uint Simdgroups = TOKEN_INDEXER_SCORE_THREADS / 32;
+#if SPLASH_TEST_TOKEN_SGF
+  static_assert(R == 16 && N == 32 && D == 128, "two rows and four pairs of columns per lane");
+  const sgmatrix::Lane pos = sgmatrix::lane_map(simdLane);
+#else
+  (void)simdLane;
   constexpr auto descriptor = matmul2d_descriptor(R, N, D, false, true, false, matmul2d_descriptor::mode::multiply);
   matmul2d<descriptor, execution_simdgroup> product;
+#endif
   const uint first = p.first_position[group.z], row0 = group.y * TOKEN_INDEXER_GROUP_ROWS;
   const SplashLaneRows lane = layout[group.z];
   const uint end = min(row0 + TOKEN_INDEXER_GROUP_ROWS, lane.rows);
@@ -146,6 +153,47 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
   for (uint at = group.x * per * tiles + sg; at < min(steps, (group.x + 1) * per) * tiles; at += Simdgroups) {
     const uint step = at / tiles, row = row0 + at % tiles * R;
     device float *own = projected + (ulong(lane.first) + row) * kProjected;
+#if SPLASH_TEST_TOKEN_SGF
+    // Each lane owns a pair of token columns in each of four tiles, in rows fm and fm + 8.
+    const auto cell = [=](ushort e) {
+      return uint2(pos.fn + 8 * (e / 2 % 4) + (e & 1), pos.fm + 8 * (e / 8));
+    };
+    const auto page_of = [=](uint column) { return Sampled ? min(step * N + column, pages - 1) : step; };
+    device const int8_t *key[4][2];
+#pragma unroll
+    for (uint j = 0; j < 4; ++j)
+#pragma unroll
+      for (uint i = 0; i < 2; ++i) {
+        const uint column = 8 * j + pos.fn + i, page = page_of(column);
+        key[j][i] = token_index_page(table, p.index_offset, page).codes +
+                    (Sampled ? token_index_sampled(page) : column) * D;
+      }
+    float sums[kTileScores] = {};
+#pragma clang loop unroll(disable)
+    for (uint h = 0; h < kHeads; ++h) {
+      // Int8 inputs are exact in half. Even 128 products of -128 by -128 sum exactly in fp32.
+      float2 dots[2][4] = {};
+#pragma clang loop unroll(disable)
+      for (uint k = 0; k < D; k += 8) {
+        half2 q[2];
+#pragma unroll
+        for (uint r = 0; r < 2; ++r) {
+          device const int8_t *ptr = reinterpret_cast<device const int8_t *>(own) + (pos.fm + 8 * r) * kProjectedBytes
+                                     + h * D + k + pos.fn;
+          q[r] = half2(ptr[0], ptr[1]);
+        }
+#pragma unroll
+        for (uint j = 0; j < 4; ++j) {
+          const half2 keys(key[j][0][k + pos.fm], key[j][1][k + pos.fm]);
+#pragma unroll
+          for (uint r = 0; r < 2; ++r) sgmatrix::mma_acc<half>(dots[r][j], q[r], keys);
+        }
+      }
+#pragma unroll
+      for (ushort e = 0; e < kTileScores; ++e)
+        sums[e] = fma(max(dots[e / 8][e / 2 % 4][e & 1], 0.0f), own[cell(e).y * kProjected + D + h], sums[e]);
+    }
+#else
     const auto head = [&](ushort h) {
       return tensor(reinterpret_cast<device int8_t *>(own) + h * D, extents<int, D, R>(),
                     array<int, 2>{1, int(kProjectedBytes)});
@@ -182,6 +230,7 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
       const auto index = dots.get_multidimensional_index(e);
       return uint2(index[0], index[1]);
     };
+#endif
     float score[kTileScores];
     // Two sums side by side in a lane are of tokens side by side.
 #pragma unroll
@@ -204,12 +253,22 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
   }
 }
 
+// Preserve the original kernel signatures in the default build.
+#if SPLASH_TEST_TOKEN_SGF
+#define TOKEN_INDEX_EXTRA_PARAMETER , uint simdLane [[thread_index_in_simdgroup]]
+#define TOKEN_INDEX_SIMD_LANE simdLane
+#else
+#define TOKEN_INDEX_EXTRA_PARAMETER
+#define TOKEN_INDEX_SIMD_LANE 0u
+#endif
+
 // Scores every token of a row or the sampled ones, those it does not see too.
 #define TOKEN_INDEX_SCORE(Name, Sampled, Score)                                                                  \
   kernel void Name(device float *projected [[buffer(0)]], device const SplashLaneRows *layout [[buffer(1)]],     \
                    device TokenIndexScores *scores [[buffer(2)]], constant TokenIndexerParams &p [[buffer(3)]],  \
                    constant ulong *tables [[buffer(4)]], uint3 group [[threadgroup_position_in_grid]],           \
-                   uint3 groups [[threadgroups_per_grid]], uint sg [[simdgroup_index_in_threadgroup]]) {         \
+                   uint3 groups [[threadgroups_per_grid]], uint sg [[simdgroup_index_in_threadgroup]]            \
+                   TOKEN_INDEX_EXTRA_PARAMETER) {                                                                \
     device TokenIndexScores *lane = scores + layout[group.z].first;                                              \
     const auto store = [&](thread const float (&score)[kTileScores], auto cell, uint row, uint end, uint step) { \
       _Pragma("unroll") for (ushort e = 0; e < kTileScores; e += 2) {                                            \
@@ -219,7 +278,7 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
               vec<Score, 2>(score[e], score[e + 1]);                                                             \
       }                                                                                                          \
     };                                                                                                           \
-    token_index_tiles<Sampled>(projected, layout, p, tables, group, groups, sg, store);                          \
+    token_index_tiles<Sampled>(projected, layout, p, tables, group, groups, sg, TOKEN_INDEX_SIMD_LANE, store);   \
   }
 TOKEN_INDEX_SCORE(token_index_score, false, float)
 TOKEN_INDEX_SCORE(token_index_sample, true, half)
@@ -234,11 +293,11 @@ kernel void token_index_shortlist(device float *projected [[buffer(0)]],
                                   constant ulong *tables [[buffer(5)]],
                                   uint3 group [[threadgroup_position_in_grid]],
                                   uint3 groups [[threadgroups_per_grid]],
-                                  uint sg [[simdgroup_index_in_threadgroup]]) {
+                                  uint sg [[simdgroup_index_in_threadgroup]] TOKEN_INDEX_EXTRA_PARAMETER) {
   const uint first = p.first_position[group.z], lane = layout[group.z].first;
   device const SplashTreeRow *trees = p.trees ? tree + lane : nullptr;
   token_index_tiles<false>(
-      projected, layout, p, tables, group, groups, sg,
+      projected, layout, p, tables, group, groups, sg, TOKEN_INDEX_SIMD_LANE,
       [&](thread const float (&score)[kTileScores], auto cell, uint row, uint end, uint step) {
         // A lane holds scores of rows y and y + 8.
         const uint x = cell(0).x, y = row + cell(0).y % 8;
@@ -278,6 +337,8 @@ kernel void token_index_shortlist(device float *projected [[buffer(0)]],
         }
       });
 }
+#undef TOKEN_INDEX_EXTRA_PARAMETER
+#undef TOKEN_INDEX_SIMD_LANE
 
 constant constexpr uint kSelectThreads = TOKEN_INDEXER_SELECT_THREADS;
 constant constexpr uint kMostSlot = (1u << TOKEN_INDEXER_SLOT_BITS) - 1;
