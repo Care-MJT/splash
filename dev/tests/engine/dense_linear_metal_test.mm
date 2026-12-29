@@ -178,9 +178,6 @@ Projected testProjection(MetalBackend &backend, const DenseLinear &dense, uint32
   const std::string label = std::string(q8 ? std::string(kQuantFormats[format].name) + " " : "") +
                             epilogueName(epilogue) + " rows " + std::to_string(rows) + " " + std::to_string(outputs) +
                             "x" + std::to_string(inputs);
-  // Apple7/8's float tiles have no gated instance, which only Pixtral's tower asks for.
-  if (epilogue == DenseEpilogue::SiluGated && dense.kernel(rows, outputs, inputs, epilogue, format).starts_with("dense_linear_mma"))
-    return {};
   rng.seed(seed);
   const uint32_t padded = DenseLinear::paddedRows(rows);
   std::vector<float> x = randomBf16(size_t(padded) * inputs, 1.0F);

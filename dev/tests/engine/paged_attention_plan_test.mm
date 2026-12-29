@@ -964,17 +964,22 @@ void setQsaMasks(Case &data) {
     }
 }
 
-// The scalar softmax over the stored pages, for sampled rows and heads unless `every`.
-void checkReference(const Case &data, const std::vector<uint16_t> &actual, bool every = false) {
+// Last takes one output row per lane and checks every head of that lane's final query.
+enum class ReferenceRows { Sample, All, Last };
+void checkReference(const Case &data, std::span<const uint16_t> actual, ReferenceRows selection = ReferenceRows::Sample) {
   if (!data.judged) return;
   double dot = 0, actualSquared = 0, expectedSquared = 0;
   float maximumError = 0;
   for (uint32_t lane = 0; lane < data.lanes; ++lane) {
     const uint32_t rows = data.rows[lane];
     std::vector<uint32_t> selectedRows{0, std::min(7U, rows - 1), rows / 2, rows - 1}, heads{0, data.queryHeads - 1};
-    if (every) {
-      selectedRows.resize(rows);
-      std::iota(selectedRows.begin(), selectedRows.end(), 0U);
+    if (selection != ReferenceRows::Sample) {
+      if (selection == ReferenceRows::Last) {
+        selectedRows = {rows - 1};
+      } else {
+        selectedRows.resize(rows);
+        std::iota(selectedRows.begin(), selectedRows.end(), 0U);
+      }
       heads.resize(data.queryHeads);
       std::iota(heads.begin(), heads.end(), 0U);
     }
@@ -1006,7 +1011,8 @@ void checkReference(const Case &data, const std::vector<uint16_t> &actual, bool 
           for (uint32_t token = 0; token < tokens; ++token)
             expected += scores[token] * data.value(lane, kvHead, token, dimension);
           expected /= denominator;
-          const float value = bf16ToFloat(actual[data.outputIndex(lane, head, row, dimension)]);
+          const uint64_t at = data.outputIndex(lane, head, row, dimension, selection == ReferenceRows::Last);
+          const float value = bf16ToFloat(actual[at]);
           require(std::isfinite(value), "attention output is nonfinite");
           maximumError = std::max(maximumError, std::abs(value - expected));
           dot += value * expected;
@@ -1164,10 +1170,13 @@ ops::AttentionCalibration rowOf(const metal::MetalBackend &backend, const Case &
   return row;
 }
 
+ops::AttentionPlan wholePlan(const metal::MetalBackend &backend, const Case &data, const Run &how) {
+  return planOf(data.sequences(), how.step, data.queryHeads, data.layout, how.int8, how.slots,
+                how.calibration.value_or(rowOf(backend, data, how)), data.selectedBlocks(how.step), how.pieceWork);
+}
+
 std::vector<uint16_t> run(metal::MetalBackend &backend, Case &data, const Run &how = {}) {
-  const ops::AttentionPlan whole =
-      planOf(data.sequences(), how.step, data.queryHeads, data.layout, how.int8, how.slots,
-             how.calibration.value_or(rowOf(backend, data, how)), data.selectedBlocks(how.step), how.pieceWork);
+  const ops::AttentionPlan whole = wholePlan(backend, data, how);
   const ops::AttentionPlan plan = how.lastTiles ? ops::PagedAttention::lastTiles(whole) : whole;
   require(!how.laneParts || plan.splitPipeline().find("_lanes") != std::string::npos, "lanes do not run in parts");
   data.judged = test::judges(!data.selectedBlocks(how.step) || data.layout.format != kv::Format::Int8 ||
@@ -1470,7 +1479,7 @@ void checkPrefill(metal::MetalBackend &backend, uint32_t heads, kv::Layout layou
   auto data = makeCase(backend, heads, layout, lane);
   const auto output = run(backend, data, {.testBounds = true});
   // A short chunk's parts may cut between any two query heads.
-  checkReference(data, output, rows <= 17 && history <= 1023);
+  checkReference(data, output, rows <= 17 && history <= 1023 ? ReferenceRows::All : ReferenceRows::Sample);
   checkEquivalent(data, output, run(backend, data));
   auto oneExtent = makeCase(backend, heads, layout, lane, true);
   require(run(backend, oneExtent) == output, "attention over extents differs from one extent of the same pages");
@@ -1661,18 +1670,32 @@ void checkPiecedPrefill(metal::MetalBackend &backend, uint32_t heads, kv::Layout
   auto data = makeCase(backend, heads, layout, lane);
   // Compare the device-calibrated whole and pieced plans to the same oracle.
   if (calibration) checkReference(data, run(backend, data, {.testBounds = true, .calibration = calibration}));
-  const std::vector<uint16_t> pieced =
-      run(backend, data, {.testBounds = true, .pieceWork = pieceWork, .calibration = calibration});
+  const Run how{.testBounds = true, .pieceWork = pieceWork, .calibration = calibration};
+  const auto plan = wholePlan(backend, data, how);
+  const auto &sequence = plan.sequences().front();
+  const std::vector<uint16_t> pieced = run(backend, data, how);
   checkReference(data, pieced);
   const std::vector<uint16_t> tail =
       run(backend, data, {.lastTiles = true, .pieceWork = pieceWork, .calibration = calibration});
   const uint64_t rowValues = uint64_t{heads} * layout.headDimension;
-  const uint64_t at = data.outputIndex(0, 0, 0, 0, true), from = data.outputIndex(0, 0, rows - 1, 0);
-  require(std::equal(tail.begin() + std::ptrdiff_t(at), tail.begin() + std::ptrdiff_t(at + rowValues),
-                     pieced.begin() + std::ptrdiff_t(from)),
-          "a pieced chunk's last tile differs from its pieces' last row");
+  const auto last = std::span(pieced).subspan(data.outputIndex(0, 0, rows - 1, 0), rowValues);
+  require(tail.size() == rowValues, "expected one final attention row");
+  // Register pieces retain their splits. MPP chunks can repartition the last row (checkLastTiles).
+  const bool repartitioned = plan.chunk && !sequence.pieceTiles && sequence.splits != sequence.lastSplits;
+  float largest = 0;
+  if (repartitioned) {
+    checkReference(data, last, ReferenceRows::Last);
+    checkReference(data, tail, ReferenceRows::Last);
+    for (uint64_t i = 0; i < rowValues; ++i)
+      largest = std::max(largest, std::abs(bf16ToFloat(tail[i]) - bf16ToFloat(last[i])));
+    require(largest < 0.02f, "a repartitioned last row differs by " + std::to_string(largest));
+  } else {
+    require(std::ranges::equal(tail, last), "a pieced chunk's last tile differs from its pieces' last row");
+  }
   std::cout << "paged attention pieces: format=" << kv::formatName(layout.format) << " q=" << heads
-            << " history=" << history << " rows=" << rows << " work=" << pieceWork << " PASS\n";
+            << " history=" << history << " rows=" << rows << " work=" << pieceWork
+            << " pieceTiles=" << sequence.pieceTiles << " splits=" << sequence.splits << "/"
+            << (plan.chunk ? sequence.lastSplits : sequence.splits) << " max delta=" << largest << " PASS\n";
 }
 
 // Every third entry and the step's own blocks stay with the page table.
@@ -1769,7 +1792,8 @@ void checkLateRows(metal::MetalBackend &backend, uint32_t heads, kv::Layout layo
       }
     }
   }
-  for (const bool whole : {true, false}) checkReference(data, run(backend, data, {.int8 = int8, .whole = whole}), true);
+  for (const bool whole : {true, false})
+    checkReference(data, run(backend, data, {.int8 = int8, .whole = whole}), ReferenceRows::All);
 }
 
 void checkLanes(metal::MetalBackend &backend, uint32_t heads, kv::Layout layout, uint32_t history, uint32_t lanes) {
@@ -3384,7 +3408,7 @@ void checkZeroValueScales(metal::MetalBackend &backend, uint32_t heads, kv::Layo
     if (step == 1) std::fill_n(data.pool.slab<float>(kLayer, SPLASH_KV_VALUE_SCALES, id), scales, 0.0f);
   }
   for (const ops::Int8Activations int8 : {kInt8, kBf16})
-    checkReference(data, run(backend, data, {.int8 = int8, .whole = true, .passPages = 0}), true);
+    checkReference(data, run(backend, data, {.int8 = int8, .whole = true, .passPages = 0}), ReferenceRows::All);
 }
 
 void checkGeometry(metal::MetalBackend &backend, const Geometry &geometry, kv::Format format) {

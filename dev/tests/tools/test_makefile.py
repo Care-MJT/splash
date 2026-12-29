@@ -72,6 +72,45 @@ class MakefileTests(unittest.TestCase):
             timeout=120,
         )
 
+    def test_metal_reference_modes_and_failure_reporting(self):
+        common = (
+            "-f",
+            "dev/native.mk",
+            "METAL_TEST_INPUTS=",
+            "BUILD=build",
+            "LIB=build/splash.metallib",
+            "BUILD_ID_PYTHON=python3",
+            "test-engine-metal",
+        )
+        probe = (
+            "METAL_TEST_RUNS=$(call metal-both,/bin/sh -c "
+            "'echo MODE=$${MTL_SHADER_VALIDATION-plain}; "
+            "test $${MTL_SHADER_VALIDATION-plain} != $${FAIL_AT}')"
+        )
+        for flags in ((), ("METAL_TEST_ENV=",)):
+            modes = ["plain"] if flags else ["1", "plain"]
+            plan = self.make("-n", *common, *flags)
+            self.assertEqual(plan.returncode, 0, plan.stderr)
+            for name in ("nemochonk-target", "token-attention", "draft-attention"):
+                command = "build/engine-tests/" + name + " build/splash.metallib"
+                if name == "nemochonk-target":
+                    command += " dev/tests/fixtures/nemochonk-target"
+                    self.assertIn("run " + command + " bitwise;", plan.stdout)
+                self.assertEqual(plan.stdout.count("run " + command + ";"), 1)
+                self.assertEqual(
+                    plan.stdout.count("run MTL_SHADER_VALIDATION=1 " + command + ";"),
+                    int(not flags),
+                )
+            for fail in ("absent", "plain", "1"):
+                with self.subTest(flags=flags, fail=fail):
+                    result = self.make(
+                        *common, *flags, probe, MTL_SHADER_VALIDATION="1", FAIL_AT=fail
+                    )
+                    lines = result.stdout.splitlines()
+                    actual = [s[5:] for s in lines if s.startswith("MODE=")]
+                    self.assertEqual(actual, modes, result.stderr)
+                    self.assertEqual(result.returncode != 0, fail in modes)
+
     def interpreter(self, directory: Path) -> Path:
         for name, script in (
             ("python3", BOOTSTRAP),

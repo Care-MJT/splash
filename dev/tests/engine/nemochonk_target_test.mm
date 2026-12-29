@@ -7,6 +7,7 @@
 #include "TestBuffers.hpp"
 #include "TestCheckpoint.hpp"
 #include "TestFiles.hpp"
+#include "metal/abi/TokenIndexer.h"
 #include "model/ModelSizing.hpp"
 #include "model/NemoChonk.hpp"
 #include "model/RuntimeArenas.hpp"
@@ -557,6 +558,14 @@ int main(int argc, char **argv) {
       if (bitwise && splash::test::shaderValidation())
         throw std::runtime_error("bitwise runs without shader validation");
       Loaded loaded(argv[1], argv[2]);
+      // Check long-context pipeline limits even when validation cannot compile the full forward.
+      for (const char *name : {"token_index_select", "token_index_bound"}) {
+        splash::metal::ComputeDispatch dispatch{};
+        dispatch.pipelineName = name;
+        dispatch.threadgroups = {1, 1, 1};
+        dispatch.threadsPerThreadgroup = {TOKEN_INDEXER_SELECT_THREADS, 1, 1};
+        loaded.backend.preparePipelines(std::span{&dispatch, 1});
+      }
       splash::test::skipUnvalidatableOn(loaded.backend.capabilities().isApple7Or8());
       if (bitwise) runBitwise(loaded);
       else splash::test::unlessUnvalidatable("the target's comparisons", [&] { runComparisons(loaded); });

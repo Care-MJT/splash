@@ -25,9 +25,9 @@ def named_effort(name):
 def known_effort(effort, known):
     """The least of `known`, a model's own efforts, that is no less than `effort`, or its
     greatest; `effort` itself where the model states none, or where it is no effort."""
-    if not known or effort not in REASONING_EFFORTS:
+    if not known or (named := named_effort(effort)) is None:
         return effort
-    enough = REASONING_EFFORTS[REASONING_EFFORTS.index(effort) :]
+    enough = REASONING_EFFORTS[REASONING_EFFORTS.index(named) :]
     return next((own for own in known if own in enough), known[-1])
 
 

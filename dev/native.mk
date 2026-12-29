@@ -45,6 +45,9 @@ ARGS_runtime-status := dev/tests/engine/status_golden.json dev/tests/engine/stat
 # GPU-side bounds checking; docs/validate.md names the tests that run again, or only, without it. The API debug layer
 # stays off, as it misestimates the threadgroup memory of the 32-row prefill kernels.
 METAL_TEST_ENV := MTL_SHADER_VALIDATION=1
+# On Apple7/8 validation can skip a numerical comparison or fail to build the pipeline.
+# Keep that result and run the ordinary reference too, just once when METAL_TEST_ENV is empty.
+metal-both = $(if $(strip $(METAL_TEST_ENV)),$(METAL_TEST_ENV) $(1)$(newline))$(1)
 # The Metal tests' command lines, in the order they run: test-engine-metal builds what they name.
 define METAL_TEST_RUNS
 $(METAL_TEST_ENV) $(BUILD_ID_PYTHON) dev/tests/engine/run_draft_preparation.py $T/draft-preparation $(LIB) $(WEIGHT_GOLDENS)
@@ -83,7 +86,7 @@ $T/inkling2-target $(LIB) dev/tests/fixtures/inkling2-target bitwise
 $T/inkling2-target $(LIB) --lora
 $(METAL_TEST_ENV) $T/muse-glimmer-target $(LIB) dev/tests/fixtures/muse-glimmer-target
 $T/muse-glimmer-target $(LIB) dev/tests/fixtures/muse-glimmer-target bitwise
-$(METAL_TEST_ENV) $T/nemochonk-target $(LIB) dev/tests/fixtures/nemochonk-target
+$(call metal-both,$T/nemochonk-target $(LIB) dev/tests/fixtures/nemochonk-target)
 $T/nemochonk-target $(LIB) dev/tests/fixtures/nemochonk-target bitwise
 $(METAL_TEST_ENV) $T/stream-mix $(LIB)
 $(METAL_TEST_ENV) $T/convolution-mix-kernels $T/production-and-test.metallib
@@ -94,7 +97,7 @@ $(METAL_TEST_ENV) $T/attention-variants $T/production-and-test.metallib
 $(METAL_TEST_ENV) $T/attention-variants-kv2 $T/production-and-test.metallib
 $(METAL_TEST_ENV) $T/relative-attention $(LIB)
 $T/relative-attention $(LIB)
-$(METAL_TEST_ENV) $T/token-attention $(LIB)
+$(call metal-both,$T/token-attention $(LIB))
 $(METAL_TEST_ENV) $T/kernel-selection --library $(LIB) dev/tests/engine/kernel_selection_golden.txt
 $(METAL_TEST_ENV) $T/rope-tables $(LIB)
 $(METAL_TEST_ENV) $T/normalization $(LIB)
@@ -111,7 +114,7 @@ $(METAL_TEST_ENV) $T/gdn-metal $(LIB)
 $(METAL_TEST_ENV) $T/delta-product $(LIB)
 $(METAL_TEST_ENV) $T/state-codec-metal $T/production-and-test.metallib
 $(METAL_TEST_ENV) $T/dflash-batch-control $(LIB)
-$(METAL_TEST_ENV) $T/draft-attention $(LIB)
+$(call metal-both,$T/draft-attention $(LIB))
 $(METAL_TEST_ENV) $T/norm-table $(LIB)
 $(METAL_TEST_ENV) $T/gdn-decode $(LIB)
 $(METAL_TEST_ENV) $T/draft-selector $(LIB)
@@ -367,7 +370,7 @@ test-engine-cpu: $(CPU_TESTS:%=$T/%)
 	$(call run-each,$(foreach test,$(CPU_TESTS),run $(RUN_$(test)) $T/$(test) $(ARGS_$(test));))
 
 test-engine-metal: $(METAL_TEST_INPUTS)
-	$(call run-each,run $(subst $(newline),; run ,$(METAL_TEST_RUNS));)
+	$(call run-each,unset MTL_SHADER_VALIDATION; run $(subst $(newline),; run ,$(METAL_TEST_RUNS));)
 
 .PHONY: test-real test-vision-real
 # Muse's INT4 and BF16 towers have references of their own, each with a -video companion. vision-encoder compares their

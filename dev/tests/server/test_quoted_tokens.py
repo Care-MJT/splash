@@ -434,6 +434,21 @@ def texts(before="", after=""):
 
 
 class QuotedTokenTests(unittest.TestCase):
+    def test_nemochonk_template_effort_accepts_off_like_none(self):
+        family = next(item for item in served() if item.name == "nemochonk")
+        messages = [{"role": "user", "content": "What is 2 + 2?"}]
+        expected = family.text({"messages": messages, "reasoning_effort": "none"})
+        for effort in ("none", "off"):
+            with self.subTest(effort=effort):
+                kwargs = {"reasoning_effort": effort}
+                body = {
+                    "messages": messages,
+                    "reasoning_effort": "high",
+                    "chat_template_kwargs": kwargs,
+                }
+                self.assertEqual(family.text(body), expected)
+                self.assertEqual(kwargs, {"reasoning_effort": effort})
+
     def test_installations_are_whole(self):
         broken = installations()[1]
         if broken:

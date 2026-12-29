@@ -901,12 +901,18 @@ double int8ActivationError(const float *x, const float *w, uint32_t K, uint32_t 
 // rule is shared by host and shaders (metal/abi/MoE.h moe_mma_column_format), so the constants the
 // encoder actually bound say which bodies the dispatched pipeline was compiled with, not what the
 // fixture believes the block's formats to be.
-bool specializedTo(const std::vector<uint32_t> &constants, std::initializer_list<gguf_reference::Fmt> formats) {
+bool specializedTo(const std::vector<uint32_t> &constants, std::initializer_list<gguf_reference::Fmt> formats,
+                   uint32_t downColumnTiles = 0) {
   std::vector<uint32_t> want;
   for (const gguf_reference::Fmt format : formats) want.push_back(format);
   std::sort(want.begin(), want.end());
   const auto distinct = std::unique(want.begin(), want.end());
   std::fill(distinct, want.end(), distinct[-1]);
+  // Matrix down also binds its column count at index 6. The intervening slots must be zero.
+  if (downColumnTiles) {
+    want.resize(MOE_CONSTANT_DOWN_COLUMN_TILES, 0);
+    want.push_back(downColumnTiles);
+  }
   return constants == want;
 }
 
@@ -944,13 +950,18 @@ MoeRun runPlan(MetalBackend &backend, const Model &m, Buffers &b, const MoePlan 
     const auto shared = [&](int p) { return m.shape.sharedSlices ? m.formats[3 + p] : m.formats[p]; };
     if (pass.starts_with("moe_expert_gguf") && (gateUp || pass.ends_with("_down")))
       require(gateUp ? specializedTo(dispatch.constants, {m.formats[0], shared(0), m.formats[1], shared(1)})
-                     : specializedTo(dispatch.constants, {m.formats[2], shared(2)}),
+                     : specializedTo(dispatch.constants, {m.formats[2], shared(2)},
+                                     plan.configuration().matrixTile ? plan.configuration().downColumnTiles : 0),
               label + ": " + dispatch.pipelineName + " bound other formats than the block's as its constants");
     if (!gateUp) continue;
-    const uint32_t params = pass.starts_with("moe_expert_gguf_mma_m") ? 12 : 13;
+    // The int8 gate/up takes codes and scales separately. MMA reuses a shared plane for routes.
+    const bool int8 = pass == "moe_expert_int8_gate_up";
+    const uint32_t params = int8 ? 14 : pass.starts_with("moe_expert_gguf_mma_m") ? 12 : 13;
+    const auto size = int8 ? sizeof(MoeInt8GateUpParams) : sizeof(MoeGgufGateUpParams);
     require(dispatch.buffers.size() == params && dispatch.bytes.size() == 1 &&
-                dispatch.bytes[0].index == params && dispatch.addresses.index == params + 1,
-            label + ": " + dispatch.pipelineName + " binds parameters or expert addresses at the wrong index");
+                dispatch.bytes[0].index == params && dispatch.bytes[0].sizeBytes == size &&
+                dispatch.addresses.index == params + 1,
+            label + ": " + dispatch.pipelineName + " has the wrong parameter size or binding indices");
   }
   std::vector<ComputeDispatch> step(graph.dispatches().begin(), graph.dispatches().end());
   MoeGgufChainedParams chained{};
@@ -1637,10 +1648,10 @@ int moe(MetalBackend &backend) {
       Stats stats;
       MoeRun widest;
       uint32_t compared = 0, acrossKinds = 0;
-      // The column tile of the 8-row passes (moe_mma_column_format; IQ4_NL, and Q4_K, IQ4_XS and Q6_K beside Q4_0
-      // down) is reached by a one- or two-row route; the lanes' passes above check 8+
-      // rows. Run those cases at 1 and 2 rows against fp64 and require the column path to run (columnRuns).
-      const bool columnCase = formats.find("iq4nl") != std::string::npos || formats.find("q40") != std::string::npos;
+      // The lanes below start at eight rows. Check every ungated pair, including MXFP4,
+      // at one and two rows against fp64 and require a column route in each run.
+      const bool columnCase = !kShape.gated() || formats.find("iq4nl") != std::string::npos ||
+                              formats.find("q40") != std::string::npos;
       if (kShape.selectionBias && columnCase) failures += columnRuns(backend, b, m, formats, products, stats);
       // The rows of a run that differ from the widest dispatch's where their routes ran the same tile kinds.
       const auto compareTo = [&](const MoeRun &run, const MoeRun &widest, const std::string &label) {
