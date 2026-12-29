@@ -1,0 +1,14 @@
+diff --git a/dev/benchmarks/serving/clients.py b/dev/benchmarks/serving/clients.py
+index 434ba013..b465225d 100644
+--- a/dev/benchmarks/serving/clients.py
++++ b/dev/benchmarks/serving/clients.py
+@@ -2390,7 +2390,8 @@ def run_load(
+     def observe(status):
+         samples.append((recorder.seconds(), load_values(status)))
+ 
+-    recorder.sample(before)
++    # We read the idle state before the clock starts. Match the first in-memory sample.
++    recorder.sample(before, t=0.0)
+     with contextlib.closing(recorder):
+         recorder.emit(
+             "start",

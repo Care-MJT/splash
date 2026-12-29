@@ -1,0 +1,38 @@
+Apple M1 Max MTL_SHADER_VALIDATION unset
+draft_attention_bf16_split default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_k64 default required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_split_k64 explicit required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_split_causal default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split_causal explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_causal_k64 default required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_split_causal_k64 explicit required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_reduce default required 256 available 1024 instrumentation 2 PASS
+draft_attention_bf16_reduce explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_r16 default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split_r16 explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_r16_causal default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split_r16_causal explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_reduce_r16 default required 256 available 1024 instrumentation 2 PASS
+draft_attention_bf16_reduce_r16 explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2 default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2 explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_k64 default required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_k64 explicit required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_causal default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_causal explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_causal_k64 default required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_causal_k64 explicit required 128 available 128 instrumentation 2 PASS
+draft_attention_bf16_reduce_q16kv2 default required 256 available 1024 instrumentation 2 PASS
+draft_attention_bf16_reduce_q16kv2 explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_r16 default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_r16 explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_r16_causal default required 256 available 384 instrumentation 2 PASS
+draft_attention_bf16_split_q16kv2_r16_causal explicit required 256 available 256 instrumentation 2 PASS
+draft_attention_bf16_reduce_q16kv2_r16 default required 256 available 1024 instrumentation 2 PASS
+draft_attention_bf16_reduce_q16kv2_r16 explicit required 256 available 256 instrumentation 2 PASS
+Failed checks 0
+
+real	0m1.481s
+user	0m0.018s
+sys	0m0.012s

@@ -1,0 +1,25 @@
+4158bfd5dd0e30504b11bc45f728c9f2ad9e316b18a667e354dd1884ae6fa401  <scratch>/combined.metallib
+combined-validate-plain exit=0 pass=18 errors=0
+token_index_select default required 512 available 832 instrumentation 2 PASS
+token_index_select explicit required 512 available 512 instrumentation 2 PASS
+token_index_bound default required 512 available 1024 instrumentation 2 PASS
+token_index_bound explicit required 512 available 512 instrumentation 2 PASS
+Failed checks 0
+combined-draft-plain exit=0 pass=32 errors=0
+Failed checks 0
+combined-validate-validated exit=1 pass=17 errors=0
+token_index_select default required 512 available 448 instrumentation 1 FAIL
+token_index_select explicit required 512 available 512 instrumentation 1 PASS
+token_index_bound default required 512 available 576 instrumentation 1 PASS
+token_index_bound explicit required 512 available 512 instrumentation 1 PASS
+Failed checks 1
+combined-draft-validated exit=0 pass=32 errors=0
+Failed checks 0
+combined-token-test-plain exit=0 pass=37 errors=0
+token attention PASS
+combined-token-test-validated exit=0 pass=37 errors=0
+token attention PASS
+combined-draft-test-plain exit=0 pass=24 errors=0
+Draft CPU comparisons: 48 passed
+combined-draft-test-validated exit=0 pass=24 errors=0
+Draft CPU comparisons: 48 passed

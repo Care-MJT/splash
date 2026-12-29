@@ -1,0 +1,97 @@
+smoke-tools.tar.gz: OK
+splash-1.9.3-m1.rc2.sgf1-arm64-macos26.tar.gz: OK
+6d0efbe69a469ae5d5c595795bf44667808cb2ddc590f95aa6c4ef85b1771d56  qualify.py
+503c51a1ee9ff029406d37c4ca43eecb21561f28ae15b346c74fdc8de9bd8817  smoke.py
+kern.memorystatus_vm_pressure_level: 1
+vm.swapusage: total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)
+Python 3.13.18
+Mon Dec 28 16:12:30 PST 2026
+verified splash-1.9.3-m1.rc2.sgf1-arm64-macos26.tar.gz
+Splash 1.9.3-m1.rc2.sgf1
+verified NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
+verified NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00002-of-00002.gguf
+verified config.json
+verified model.safetensors
+answer 42 prompt 29 cached 0
+answer 42 prompt 29 cached 0
+nested off and none agree at low
+SSE passed
+answer 6127 prompt 2086 cached 0
+answer 6127 prompt 2086 cached 2080
+answer 9048 prompt 2097 cached 2080
+answer 7319 prompt 6436 cached 0
+answer 7319 prompt 6436 cached 6432
+answer 8675 prompt 137 cached 128
+answer 27 prompt 29 cached 0
+PASS text, stream, changed suffix, strict tool and response after disconnect
+2026-12-28 16:14:11 Loading · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL
+2026-12-28 16:14:13 Weights loaded in 1.91 s.
+2026-12-28 16:14:13 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+2026-12-28 16:14:13 SSD cache: up to 32.0 GiB of temporary files in <isolated>/ (its automatic quota, while its volume has room beyond the 10.0 GiB it keeps free); KV pages of 176 KiB and states of 13 MiB, a state's write staging through 13 MiB of the memory plan; --max-cache-disk 0 turns it off.
+2026-12-28 16:14:13 Table token_embd.weight streams from its file: 816 MiB stay on the SSD; row cache of 4096 rows in 13 MiB, the most --ple-memory auto takes; 32 readers.
+2026-12-28 16:14:13 Routed experts stream from their files: 2246 slots for 14336 experts (15%) in 7159 MiB, a store of 8190 MiB in 7 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8190 MiB, being all of it.
+2026-12-28 16:14:13 Warming up · 0 of 14 steps
+2026-12-28 16:14:13 Chat template · renders later system messages in place, declares later tools with the top-level tools, generation prompt 0 tokens
+2026-12-28 16:14:16 Warming up · 1 of 14 steps
+2026-12-28 16:14:16 Warming up · 2 of 14 steps
+2026-12-28 16:14:16 Warming up · 3 of 14 steps
+2026-12-28 16:14:16 Warming up · 4 of 14 steps
+2026-12-28 16:14:16 Warming up · 5 of 14 steps
+2026-12-28 16:14:16 Warming up · 6 of 14 steps
+2026-12-28 16:14:16 Warming up · 7 of 14 steps
+2026-12-28 16:14:16 Warming up · 8 of 14 steps
+2026-12-28 16:14:16 Warming up · 9 of 14 steps
+2026-12-28 16:14:16 Warming up · 10 of 14 steps
+2026-12-28 16:14:16 Warming up · 11 of 14 steps
+2026-12-28 16:14:16 Warming up · 12 of 14 steps
+2026-12-28 16:14:16 Warming up · 13 of 14 steps
+2026-12-28 16:14:16 Warming up · 14 of 14 steps
+2026-12-28 16:14:16 Runtime precision on GPU family 7 with 32 cores: weights original, as their files store them (--weights), KV cache int8 (--kv-format), cached states int8 (--cached-states), activations auto, bf16 throughout for this model on this GPU (--activations).
+2026-12-28 16:14:17 Ready · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL · context 8K · text only · http://127.0.0.1:53105
+2026-12-28 16:14:17 Reasoning effort · off is served as low: unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL knows no off
+2026-12-28 16:14:17 Reasoning effort · none is served as low: unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL knows no none
+2026-12-28 16:14:17 Started · request 1 · input 29 · cached 0 · reuse ended: nothing matched · effort high → none
+2026-12-28 16:14:18 TTFT of request 1: 1028.66 ms: own prefill 1027.63, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 1.02508
+2026-12-28 16:14:19 Done · request 1 · input 29 · cached 0 · output 16 · TTFT 1.0s · 15.4 tok/s · 2.5 tok/cycle
+2026-12-28 16:14:19 Started · request 2 · input 29 · cached 0 · reuse ended: nothing matched · effort high → none (chat_template_kwargs)
+2026-12-28 16:14:20 TTFT of request 2: 1133.96 ms: own prefill 1133.53, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.436666
+2026-12-28 16:14:21 Done · request 2 · input 29 · cached 0 · deduplicated 32 · output 16 · TTFT 1.1s · 16.1 tok/s · 2.1 tok/cycle
+2026-12-28 16:14:21 Started · request 3 · input 29 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:14:22 TTFT of request 3: 1019.41 ms: own prefill 1018.97, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.437834
+2026-12-28 16:14:23 Done · request 3 · input 29 · cached 0 · output 20 · TTFT 1.0s · 14.2 tok/s · 2.1 tok/cycle
+2026-12-28 16:14:23 Started · request 4 · input 2,086 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:14:30 TTFT of request 4: 6661.15 ms: own prefill 6658.85, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 2.29583
+2026-12-28 16:14:31 Done · request 4 · input 2,086 · cached 0 · output 21 · TTFT 6.7s · 19.5 tok/s · 2.6 tok/cycle
+2026-12-28 16:14:31 Started · request 5 · input 2,086 · cached 2,080 · reuse ended: prompt parts from the cache at 2,080 · effort absent
+2026-12-28 16:14:31 TTFT of request 5: 245.116 ms: own prefill 244.902, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.213625
+2026-12-28 16:14:33 Done · request 5 · input 2,086 · cached 2,080 · output 21 · TTFT 0.2s · 15.0 tok/s · 2.4 tok/cycle
+2026-12-28 16:14:33 Started · request 6 · input 2,097 · cached 2,080 · reuse ended: prompt parts from the cache at 2,080 · effort absent
+2026-12-28 16:14:33 TTFT of request 6: 567.951 ms: own prefill 567.713, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.237459
+2026-12-28 16:14:35 Done · request 6 · input 2,097 · cached 2,080 · output 21 · TTFT 0.6s · 14.0 tok/s · 2.6 tok/cycle
+2026-12-28 16:14:35 Started · request 7 · input 6,436 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:14:55 TTFT of request 7: 20295.9 ms: own prefill 20290.7, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 5.13592
+2026-12-28 16:14:56 Done · request 7 · input 6,436 · cached 0 · output 21 · TTFT 20.3s · 15.6 tok/s · 2.6 tok/cycle
+2026-12-28 16:14:56 Started · request 8 · input 6,436 · cached 6,432 · reuse ended: prompt parts from the cache at 6,432 · effort absent
+2026-12-28 16:14:57 TTFT of request 8: 171.846 ms: own prefill 171.643, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.202624
+2026-12-28 16:14:58 Done · request 8 · input 6,436 · cached 6,432 · output 21 · TTFT 0.2s · 17.7 tok/s · 2.6 tok/cycle
+2026-12-28 16:14:58 Started · request 9 · input 103 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:15:00 TTFT of request 9: 2167.13 ms: own prefill 1907.99, claim wait 0, decode 256.524, other prefill 0, unit wait 0, rest 2.62021
+2026-12-28 16:15:01 Done · request 9 · input 103 · cached 0 · output 30 · tools 1·f8eac095 · TTFT 2.2s · 19.7 tok/s · 3.2 tok/cycle
+2026-12-28 16:15:01 Started · request 10 · input 137 · cached 128 · reuse ended: prompt parts from the cache at 128 · effort absent
+2026-12-28 16:15:01 TTFT of request 10: 423.792 ms: own prefill 291.439, claim wait 0, decode 127.941, other prefill 0, unit wait 0, rest 4.41162
+2026-12-28 16:15:03 Done · request 10 · input 137 · cached 128 · output 21 · tools 1·f8eac095 · TTFT 0.4s · 16.7 tok/s · 2.7 tok/cycle
+2026-12-28 16:15:03 Started · request 11 · input 26 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:15:03 Cancelled · request 11 · input 26 · cached 0 · output 0
+2026-12-28 16:15:03 Started · request 12 · input 29 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:15:04 TTFT of request 12: 1643.49 ms: own prefill 955.439, claim wait 0, decode 0, other prefill 687.64, unit wait 0, rest 0.408125
+2026-12-28 16:15:05 Done · request 12 · input 29 · cached 0 · output 20 · TTFT 1.6s · 18.6 tok/s · 2.6 tok/cycle
+2026-12-28 16:15:05 Stopping · running requests get up to 5 s to finish; a second stop signal ends them now
+2026-12-28 16:15:05 Stopping · releasing engine resources
+
+
+real	2m36.659s
+user	0m46.855s
+sys	0m40.813s
+Mon Dec 28 16:15:06 PST 2026
+kern.memorystatus_vm_pressure_level: 1
+vm.swapusage: total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)

@@ -1,0 +1,519 @@
+diff --git a/Makefile b/Makefile
+index 8f75cf2862eb62544e21129251acb5aa987bb44b..f36e396264dd973fe00999d9806941d4f16b24c1 100644
+--- a/Makefile
++++ b/Makefile
+@@ -63,6 +63,14 @@ MACOS_MIN_VERSION := 26.4
+ MACOS_TARGET_FLAG := -mmacosx-version-min=$(MACOS_MIN_VERSION)
+ PROD_METALFLAGS := -std=metal4.0 -O3 -Wall -Wextra -Werror -Iruntime \
+ 	$(MACOS_TARGET_FLAG)
++# Opt-in compiler workaround for the M1 Max on macOS 27.3.1.
++# This is a separate build configuration. Metal validation stays independent.
++SPLASH_SGF_COMPAT ?= 0
++ifeq ($(SPLASH_SGF_COMPAT),1)
++PROD_METALFLAGS += -DSPLASH_TEST_TOKEN_SGF=1 -DSPLASH_TEST_DRAFT_SGF=1
++else ifneq ($(SPLASH_SGF_COMPAT),0)
++$(error SPLASH_SGF_COMPAT must be 0 or 1)
++endif
+ ENGINE_CXXFLAGS := -std=c++20 -O3 -Wall -Wextra -Werror -Iruntime \
+ 	$(MACOS_TARGET_FLAG)
+ ENGINE_OBJCXXFLAGS := $(ENGINE_CXXFLAGS) -fobjc-arc
+diff --git a/runtime/metal/kernels/common/draft_k128_test.h b/runtime/metal/kernels/common/draft_k128_test.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..a56194b8c40ec69d0bc3aef885212aad24131b08
+--- /dev/null
++++ b/runtime/metal/kernels/common/draft_k128_test.h
+@@ -0,0 +1,211 @@
++#pragma once
++
++// Test-only K128 adaptation of Splash draft_attention_sgf.h.
++// Keep the shipped K64 helper separate so its four kernels compile unchanged.
++// Each 256-thread group uses four simdgroups for the 32 attention rows.
++#include "metal/kernels/common/paged_attention_sgf.h"
++
++namespace draft_k128_test {
++using q8sgf::bfloat_pair;
++using q8sgf::block_dimension;
++using q8sgf::KeyRun;
++using q8sgf::Lane;
++using q8sgf::lane_map;
++using q8sgf::mma;
++using q8sgf::page_token;
++using q8sgf::ValueRun;
++
++template <bool Causal, ushort N, ushort Rows>
++inline void split_phase_sgf(
++    device const bfloat *queries, device const bfloat *keys, device const bfloat *values,
++    device const bfloat *query_keys, device const bfloat *query_values,
++    device float *partial, uint value_stride, uint cache_length, uint split, uint splits,
++    threadgroup uint *query_stage, uint sg, uint lane) {
++  constexpr uint M = SPLASH_DRAFT_ATTENTION_ROWS;       // 32 grouped rows
++  constexpr uint D = SPLASH_DRAFT_HEAD_DIMENSION;       // 128
++  constexpr uint Window = SPLASH_DRAFT_SLIDING_WINDOW;  // 2048
++  constexpr float kScoreScale = 0.08838834765f;         // 1 / sqrt(128)
++  static_assert(M == 32 && D == 128 && (Rows == 8 || Rows == 16) && N == 128,
++                "unsupported register draft tile");
++
++  const uint common_start = cache_length >= Window - 1 ? cache_length - (Window - 1) : 0;
++  const uint old_count = cache_length - common_start;
++  const uint physical_start = common_start % Window;
++  const uint physical_end = physical_start + old_count;
++  const uint wrapped = physical_end > Window ? (physical_end - Window + N - 1) / N : 0;
++  const uint tail_end = (min(physical_end, Window) + N - 1) / N;
++  const uint resume = max(physical_start / N, wrapped);
++  const uint live_tiles = wrapped + tail_end - resume;
++
++  const uint thread_index = sg * 32 + lane;
++  if (split >= live_tiles && split + 1 != splits) {
++    if (thread_index < M) partial[M * D + thread_index] = -INFINITY;
++    return;
++  }
++
++  const Lane l = lane_map(lane);
++  const uint fm = l.fm, fn = l.fn;
++  // Each simdgroup owns eight consecutive rows. A 16-row head spans two groups.
++  const uint row = sg * 8 + fn;
++  const uint proposal = row % Rows;
++  const uint2 qp(cache_length + proposal, cache_length + proposal + 1);
++  const uint2 row_start(qp.x >= Window - 1 ? qp.x - (Window - 1) : 0,
++                        qp.y >= Window - 1 ? qp.y - (Window - 1) : 0);
++  const uint2 hidden_prefix = row_start - common_start;
++
++  // Stage Q^T fragments in this lane's private threadgroup words (step-major, no bank conflicts, no barrier needed).
++  constexpr uint kQueryWords = 32 * (D / 8);  // 512 uints per simdgroup -> 8 KiB total for 4 simdgroups
++  threadgroup uint *my_q = query_stage + sg * kQueryWords;
++  {
++    device const ushort *q0 = reinterpret_cast<device const ushort *>(queries) + row * D;
++    device const ushort *q1 = q0 + D;
++#pragma unroll
++    for (uint b = 0; b < 2; ++b)
++#pragma unroll
++      for (uint t = 0; t < 8; ++t) {
++        const uint d = 64 * b + block_dimension(fm, t);
++        my_q[(b * 8 + t) * 32 + lane] = uint(q0[d]) | (uint(q1[d]) << 16);
++      }
++  }
++
++  float2 output[16];
++#pragma unroll
++  for (uint d = 0; d < 16; ++d) output[d] = float2(0.0f);
++  float2 row_max(-INFINITY), row_sum(0.0f);
++
++  // Stream ring tiles assigned round-robin to this split, in 32-token sub-tiles.
++  for (uint tile = split; tile < live_tiles; tile += splits) {
++    const uint tile_slot = (tile < wrapped ? tile : resume + tile - wrapped) * N;
++#pragma unroll
++    for (uint sub = 0; sub < N / 32; ++sub) {
++      const uint base_slot = tile_slot + sub * 32;
++      float2 scores[4];
++#pragma unroll
++      for (uint s = 0; s < 4; ++s) scores[s] = float2(0.0f);
++#pragma unroll
++      for (uint b = 0; b < 2; ++b)
++#pragma unroll
++        for (uint s = 0; s < 4; ++s) {
++          const uint key = base_slot + page_token(fm, s);
++          KeyRun<bfloat> run;
++          run.load(keys + ulong(key) * D + 64 * b + 8 * fn);
++#pragma unroll
++          for (uint t = 0; t < 8; ++t)
++            mma(scores[s], run.step(t), bfloat_pair(my_q[(b * 8 + t) * 32 + lane]));
++        }
++
++      bool2 valid[4];
++      float2 local_max(-INFINITY);
++#pragma unroll
++      for (uint s = 0; s < 4; ++s) {
++        const uint key = base_slot + page_token(fm, s);
++        const uint logical_key = key >= physical_start ? key - physical_start : key + Window - physical_start;
++        valid[s] = bool2(logical_key < old_count && logical_key >= hidden_prefix.x,
++                         logical_key < old_count && logical_key >= hidden_prefix.y);
++        const float2 sc = scores[s] * kScoreScale;
++        scores[s] = float2(valid[s].x ? sc.x : -INFINITY, valid[s].y ? sc.y : -INFINITY);
++        local_max = max(local_max, scores[s]);
++      }
++      local_max = max(local_max, simd_shuffle_xor(local_max, 2));
++      local_max = max(local_max, simd_shuffle_xor(local_max, 4));
++      local_max = max(local_max, simd_shuffle_xor(local_max, 16));
++      const float2 next_max = max(row_max, local_max);
++
++      float2 prob[4];
++      float2 local_sum(0.0f);
++#pragma unroll
++      for (uint s = 0; s < 4; ++s) {
++        prob[s] = float2(valid[s].x && next_max.x != -INFINITY ? fast::exp(scores[s].x - next_max.x) : 0.0f,
++                         valid[s].y && next_max.y != -INFINITY ? fast::exp(scores[s].y - next_max.y) : 0.0f);
++        local_sum += prob[s];
++      }
++      local_sum += simd_shuffle_xor(local_sum, 2);
++      local_sum += simd_shuffle_xor(local_sum, 4);
++      local_sum += simd_shuffle_xor(local_sum, 16);
++
++      const float2 scale(
++          next_max.x == -INFINITY || next_max.x == row_max.x ? 1.0f
++          : (row_max.x == -INFINITY ? 0.0f : fast::exp(row_max.x - next_max.x)),
++          next_max.y == -INFINITY || next_max.y == row_max.y ? 1.0f
++          : (row_max.y == -INFINITY ? 0.0f : fast::exp(row_max.y - next_max.y)));
++      row_sum = row_sum * scale + local_sum;
++      row_max = next_max;
++      if (simd_any(scale.x != 1.0f || scale.y != 1.0f)) {
++#pragma unroll
++        for (uint d = 0; d < 16; ++d) output[d] *= scale;
++      }
++
++      device const bfloat *value_row = values + ulong(fm) * value_stride + base_slot + 4 * fn;
++#pragma unroll
++      for (uint d = 0; d < 16; ++d) {
++        ValueRun<bfloat> run;
++        run.load(value_row + ulong(d * 8) * value_stride);
++        mma(output[d], run.step(0), prob[0]);
++        mma(output[d], run.step(1), prob[1]);
++        mma(output[d], run.step(2), prob[2]);
++        mma(output[d], run.step(3), prob[3]);
++      }
++    }
++  }
++
++  // Fold the current block in eight-row slices, retaining the proposal offset.
++  for (uint first = 0; first < Rows && split + 1 == splits; first += 8) {
++    float2 cur_score(0.0f);
++#pragma unroll
++    for (uint b = 0; b < 2; ++b) {
++      KeyRun<bfloat> run;
++      run.load(query_keys + ulong(first + fm) * D + 64 * b + 8 * fn);
++#pragma unroll
++      for (uint t = 0; t < 8; ++t)
++        mma(cur_score, run.step(t), bfloat_pair(my_q[(b * 8 + t) * 32 + lane]));
++    }
++    const bool2 vis(!Causal || first + fm <= proposal, !Causal || first + fm <= proposal + 1);
++    cur_score = float2(vis.x ? cur_score.x * kScoreScale : -INFINITY,
++                       vis.y ? cur_score.y * kScoreScale : -INFINITY);
++    float2 local_max = cur_score;
++    local_max = max(local_max, simd_shuffle_xor(local_max, 2));
++    local_max = max(local_max, simd_shuffle_xor(local_max, 4));
++    local_max = max(local_max, simd_shuffle_xor(local_max, 16));
++    const float2 next_max = max(row_max, local_max);
++
++    const float2 prob(vis.x ? fast::exp(cur_score.x - next_max.x) : 0.0f,
++                      vis.y ? fast::exp(cur_score.y - next_max.y) : 0.0f);
++    float2 local_sum = prob;
++    local_sum += simd_shuffle_xor(local_sum, 2);
++    local_sum += simd_shuffle_xor(local_sum, 4);
++    local_sum += simd_shuffle_xor(local_sum, 16);
++
++    const float2 scale(
++        next_max.x == -INFINITY || next_max.x == row_max.x ? 1.0f
++        : (row_max.x == -INFINITY ? 0.0f : fast::exp(row_max.x - next_max.x)),
++        next_max.y == -INFINITY || next_max.y == row_max.y ? 1.0f
++        : (row_max.y == -INFINITY ? 0.0f : fast::exp(row_max.y - next_max.y)));
++    row_sum = row_sum * scale + local_sum;
++    row_max = next_max;
++    if (simd_any(scale.x != 1.0f || scale.y != 1.0f)) {
++#pragma unroll
++      for (uint d = 0; d < 16; ++d) output[d] *= scale;
++    }
++
++#pragma unroll
++    for (uint d = 0; d < 16; ++d) {
++      const uint vpair = *reinterpret_cast<device const uint *>(query_values + (8 * d + fm) * Rows + first + fn);
++      mma(output[d], bfloat_pair(vpair), prob);
++    }
++  }
++
++  // Write partial [M][D], then row_max[M], then row_sum[M] (exact draft.metal layout).
++#pragma unroll
++  for (uint d = 0; d < 16; ++d) {
++    partial[row * D + 8 * d + fm] = output[d].x;
++    partial[(row + 1) * D + 8 * d + fm] = output[d].y;
++  }
++  if (fm == 0) {
++    partial[M * D + row] = row_max.x;
++    partial[M * D + row + 1] = row_max.y;
++    partial[M * D + M + row] = row_sum.x;
++    partial[M * D + M + row + 1] = row_sum.y;
++  }
++}
++
++}  // namespace draft_k128_test
+diff --git a/runtime/metal/kernels/common/token_attention_tile.h b/runtime/metal/kernels/common/token_attention_tile.h
+index 3806b00497ff16e78e949461fb391c99af1d9cfe..b4c98ad3d1cc3507a818fff5fc38b795c4199bc2 100644
+--- a/runtime/metal/kernels/common/token_attention_tile.h
++++ b/runtime/metal/kernels/common/token_attention_tile.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "metal/abi/TokenAttention.h"
++#include "metal/kernels/common/sgmatrix.h"
+ #include "metal/kernels/common/chunk_softmax.h"
+ #include "metal/kernels/common/kv_extent.h"
+ #include "metal/kernels/common/matmul_lanes.h"
+@@ -237,6 +238,14 @@ struct TokenAttentionStaged {
+     constexpr ushort H = kTokenHeads, D = kTokenDimension, OwnHeads = H / kTokenSimdgroups;
+     constexpr uint Chunks = D * sizeof(CacheElement) / 16;
+     constexpr bool Quantized = SplashKvFormat<CacheElement>::TokenScales;
++#if SPLASH_TEST_TOKEN_SGF
++    static_assert(H == 16 && Step == 32 && D == 256 && kTokenSimdgroups == 8, "each simdgroup owns 8 x 64");
++    const sgmatrix::Lane pos = sgmatrix::lane_map(lane);
++    const uint headRow = (sg / 4) * 8 + pos.fm;
++    const uint indexColumn = (sg % 4) * 8 + pos.fn;
++    const uint valueColumn = (sg % 4) * 64 + pos.fn;
++    float2 running[8] = {};
++#else
+     constexpr auto qk_descriptor =
+         matmul2d_descriptor(H, Step, D, false, true, false, matmul2d_descriptor::mode::multiply);
+     constexpr auto pv_descriptor =
+@@ -250,6 +259,7 @@ struct TokenAttentionStaged {
+     auto running = pv.template get_destination_cooperative_tensor<decltype(weights), decltype(staged), float>();
+ #pragma unroll
+     for (ushort e = 0; e < H; ++e) running[e] = 0.0f;
++#endif
+     x.softmax.start(tid);
+     // A thread's words of the stage, and where the step's keys and values keep them.
+     constexpr uint Words = Step * Chunks / TOKEN_ATTENTION_THREADS;
+@@ -272,11 +282,25 @@ struct TokenAttentionStaged {
+       }
+       stage(keys);
+       threadgroup_barrier(mem_flags::mem_threadgroup);
++#if SPLASH_TEST_TOKEN_SGF
++      // One 8 by 8 block of Q K^T per simdgroup. Keep the online softmax unchanged.
++      float2 dots = 0.0f;
++#pragma clang loop unroll(disable)
++      for (uint k = 0; k < D; k += 8) {
++        device const bfloat *q = source.queries + headRow * D + k + pos.fn;
++        threadgroup const CacheElement *key = x.stage + indexColumn * D + k + pos.fm;
++        sgmatrix::mma_acc<float>(dots, float2(q[0], q[1]), float2(key[0], key[D]));
++      }
++      x.scores[headRow * Step + indexColumn] = dots.x;
++      x.scores[headRow * Step + indexColumn + 1] = dots.y;
++      threadgroup_barrier(mem_flags::mem_threadgroup);
++#else
+       auto dots = qk.template get_destination_cooperative_tensor<decltype(queries), decltype(staged), float>();
+       qk.run(queries, staged, dots);
+       threadgroup_barrier(mem_flags::mem_threadgroup);
+       dots.store(scores);
+       threadgroup_barrier(mem_flags::mem_threadgroup);
++#endif
+       const bool held = first + lane < source.end;
+       const float2 scales = Quantized ? x.scales[lane] : 1.0f;
+       const float height = Quantized ? log2(max(scales.y, SplashChunkLeastValueScale)) : 0.0f;
+@@ -294,15 +318,38 @@ struct TokenAttentionStaged {
+       }
+       stage(values);
+       threadgroup_barrier(mem_flags::mem_threadgroup);
++#if SPLASH_TEST_TOKEN_SGF
++#pragma unroll
++      for (uint j = 0; j < 8; ++j) running[j] *= x.softmax.rescale[headRow];
++#pragma unroll
++      for (uint k = 0; k < Step; k += 8) {
++        threadgroup const half *w = x.weights + headRow * Step + k + pos.fn;
++        const float2 pair(w[0], w[1]);
++#pragma unroll
++        for (uint j = 0; j < 8; ++j) {
++          threadgroup const CacheElement *v = x.stage + (k + pos.fm) * D + valueColumn + 8 * j;
++          sgmatrix::mma_acc<float>(running[j], pair, float2(v[0], v[1]));
++        }
++      }
++#else
+ #pragma unroll
+       for (ushort e = 0; e < H; ++e) running[e] *= x.softmax.rescale[running.get_multidimensional_index(e)[1]];
+       pv.run(weights, staged, running);
++#endif
+       threadgroup_barrier(mem_flags::mem_threadgroup);
+     }
++#if SPLASH_TEST_TOKEN_SGF
++#pragma unroll
++    for (uint j = 0; j < 8; ++j) {
++      finish(running[j].x, x.softmax.sums[headRow], headRow, valueColumn + 8 * j);
++      finish(running[j].y, x.softmax.sums[headRow], headRow, valueColumn + 8 * j + 1);
++    }
++#else
+ #pragma unroll
+     for (ushort e = 0; e < H; ++e) {
+       const auto index = running.get_multidimensional_index(e);
+       finish(float(running[e]), x.softmax.sums[index[1]], uint(index[1]), uint(index[0]));
+     }
++#endif
+   }
+ };
+diff --git a/runtime/metal/kernels/decode/draft.metal b/runtime/metal/kernels/decode/draft.metal
+index 7770e9e27dd6f782477c8dae455118dcc8692837..940f6dc67fe34238ccbc66c1d0fef367987c2a0e 100644
+--- a/runtime/metal/kernels/decode/draft.metal
++++ b/runtime/metal/kernels/decode/draft.metal
+@@ -1,6 +1,9 @@
+ #include "metal/abi/KernelABI.h"
+ #include "metal/kernels/common/draft_context_kv.h"
+ #include "metal/kernels/common/draft_attention_sgf.h"
++#if SPLASH_TEST_DRAFT_SGF
++#include "metal/kernels/common/draft_k128_test.h"
++#endif
+ #include "metal/kernels/common/draft_context_window.h"
+ #include "metal/kernels/common/lane_table.h"
+ #include "metal/kernels/common/rms_inverse.h"
+@@ -193,6 +196,18 @@ inline void draft_attention_split_phase(
+     threadgroup float *score_storage, threadgroup float *row_max,
+     threadgroup float *row_sum, threadgroup float *previous_scale,
+     uint thread_index, uint lane, uint simd_group) {
++#if SPLASH_TEST_DRAFT_SGF
++  // Retain the K128 launch ABI. Four simdgroups cover the 32 query rows.
++  // No threadgroup barriers occur in this branch.
++  if (simd_group >= 4) return;
++  (void)row_max; (void)row_sum; (void)previous_scale; (void)thread_index;
++  static_assert(SPLASH_DRAFT_ATTENTION_ROWS * SPLASH_DRAFT_ATTENTION_TILE >=
++                4 * 32 * (SPLASH_DRAFT_HEAD_DIMENSION / 8), "query workspace");
++  draft_k128_test::split_phase_sgf<Causal, SPLASH_DRAFT_ATTENTION_TILE, Rows>(
++      queries, keys, values, query_keys, query_values, partial, value_stride,
++      cache_length, split, splits, reinterpret_cast<threadgroup uint *>(score_storage),
++      simd_group, lane);
++#else
+   constexpr ushort M = SPLASH_DRAFT_ATTENTION_ROWS, N = SPLASH_DRAFT_ATTENTION_TILE,
+                    D = SPLASH_DRAFT_HEAD_DIMENSION, TileK = 64;
+   constexpr uint Window = SPLASH_DRAFT_SLIDING_WINDOW;
+@@ -427,6 +442,7 @@ inline void draft_attention_split_phase(
+     partial[M * D + thread_index] = row_max[thread_index];
+     partial[M * D + M + thread_index] = row_sum[thread_index];
+   }
++#endif
+ }
+ 
+ // Combines the splits in fixed order, so the result does not depend on which finished first; output
+diff --git a/runtime/metal/kernels/shared/token_indexer.metal b/runtime/metal/kernels/shared/token_indexer.metal
+index 66e4e29e14f687df1d5b287778098901fddea7d0..0ab95cd6148faf8615773379c56168e20c986a47 100644
+--- a/runtime/metal/kernels/shared/token_indexer.metal
++++ b/runtime/metal/kernels/shared/token_indexer.metal
+@@ -1,4 +1,5 @@
+ #include "metal/abi/TokenIndexer.h"
++#include "metal/kernels/common/sgmatrix.h"
+ #include "metal/kernels/common/int8_activations.h"
+ #include "metal/kernels/common/kv_extent.h"
+ #include "metal/kernels/common/lane_table.h"
+@@ -129,12 +130,18 @@ constant constexpr ushort kTileRows = TOKEN_INDEXER_SCORE_ROWS, kTileScores = kT
+ template <bool Sampled, class Store>
+ inline void token_index_tiles(device float *projected, device const SplashLaneRows *layout,
+                               constant TokenIndexerParams &p, constant ulong *tables, uint3 group, uint3 groups,
+-                              uint sg, Store store) {
++                              uint sg, uint simdLane, Store store) {
+ #pragma clang fp reassociate(off)
+   constexpr ushort R = kTileRows, N = kPageTokens, D = kDimension;
+   constexpr uint Simdgroups = TOKEN_INDEXER_SCORE_THREADS / 32;
++#if SPLASH_TEST_TOKEN_SGF
++  static_assert(R == 16 && N == 32 && D == 128, "two rows and four pairs of columns per lane");
++  const sgmatrix::Lane pos = sgmatrix::lane_map(simdLane);
++#else
++  (void)simdLane;
+   constexpr auto descriptor = matmul2d_descriptor(R, N, D, false, true, false, matmul2d_descriptor::mode::multiply);
+   matmul2d<descriptor, execution_simdgroup> product;
++#endif
+   const uint first = p.first_position[group.z], row0 = group.y * TOKEN_INDEXER_GROUP_ROWS;
+   const SplashLaneRows lane = layout[group.z];
+   const uint end = min(row0 + TOKEN_INDEXER_GROUP_ROWS, lane.rows);
+@@ -146,6 +153,47 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
+   for (uint at = group.x * per * tiles + sg; at < min(steps, (group.x + 1) * per) * tiles; at += Simdgroups) {
+     const uint step = at / tiles, row = row0 + at % tiles * R;
+     device float *own = projected + (ulong(lane.first) + row) * kProjected;
++#if SPLASH_TEST_TOKEN_SGF
++    // Each lane owns a pair of token columns in each of four tiles, in rows fm and fm + 8.
++    const auto cell = [=](ushort e) {
++      return uint2(pos.fn + 8 * (e / 2 % 4) + (e & 1), pos.fm + 8 * (e / 8));
++    };
++    const auto page_of = [=](uint column) { return Sampled ? min(step * N + column, pages - 1) : step; };
++    device const int8_t *key[4][2];
++#pragma unroll
++    for (uint j = 0; j < 4; ++j)
++#pragma unroll
++      for (uint i = 0; i < 2; ++i) {
++        const uint column = 8 * j + pos.fn + i, page = page_of(column);
++        key[j][i] = token_index_page(table, p.index_offset, page).codes +
++                    (Sampled ? token_index_sampled(page) : column) * D;
++      }
++    float sums[kTileScores] = {};
++#pragma clang loop unroll(disable)
++    for (uint h = 0; h < kHeads; ++h) {
++      // Int8 inputs are exact in half. Even 128 products of -128 by -128 sum exactly in fp32.
++      float2 dots[2][4] = {};
++#pragma clang loop unroll(disable)
++      for (uint k = 0; k < D; k += 8) {
++        half2 q[2];
++#pragma unroll
++        for (uint r = 0; r < 2; ++r) {
++          device const int8_t *ptr = reinterpret_cast<device const int8_t *>(own) + (pos.fm + 8 * r) * kProjectedBytes
++                                     + h * D + k + pos.fn;
++          q[r] = half2(ptr[0], ptr[1]);
++        }
++#pragma unroll
++        for (uint j = 0; j < 4; ++j) {
++          const half2 keys(key[j][0][k + pos.fm], key[j][1][k + pos.fm]);
++#pragma unroll
++          for (uint r = 0; r < 2; ++r) sgmatrix::mma_acc<half>(dots[r][j], q[r], keys);
++        }
++      }
++#pragma unroll
++      for (ushort e = 0; e < kTileScores; ++e)
++        sums[e] = fma(max(dots[e / 8][e / 2 % 4][e & 1], 0.0f), own[cell(e).y * kProjected + D + h], sums[e]);
++    }
++#else
+     const auto head = [&](ushort h) {
+       return tensor(reinterpret_cast<device int8_t *>(own) + h * D, extents<int, D, R>(),
+                     array<int, 2>{1, int(kProjectedBytes)});
+@@ -182,6 +230,7 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
+       const auto index = dots.get_multidimensional_index(e);
+       return uint2(index[0], index[1]);
+     };
++#endif
+     float score[kTileScores];
+     // Two sums side by side in a lane are of tokens side by side.
+ #pragma unroll
+@@ -204,12 +253,22 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
+   }
+ }
+ 
++// Preserve the original kernel signatures in the default build.
++#if SPLASH_TEST_TOKEN_SGF
++#define TOKEN_INDEX_EXTRA_PARAMETER , uint simdLane [[thread_index_in_simdgroup]]
++#define TOKEN_INDEX_SIMD_LANE simdLane
++#else
++#define TOKEN_INDEX_EXTRA_PARAMETER
++#define TOKEN_INDEX_SIMD_LANE 0u
++#endif
++
+ // Scores every token of a row or the sampled ones, those it does not see too.
+ #define TOKEN_INDEX_SCORE(Name, Sampled, Score)                                                                  \
+   kernel void Name(device float *projected [[buffer(0)]], device const SplashLaneRows *layout [[buffer(1)]],     \
+                    device TokenIndexScores *scores [[buffer(2)]], constant TokenIndexerParams &p [[buffer(3)]],  \
+                    constant ulong *tables [[buffer(4)]], uint3 group [[threadgroup_position_in_grid]],           \
+-                   uint3 groups [[threadgroups_per_grid]], uint sg [[simdgroup_index_in_threadgroup]]) {         \
++                   uint3 groups [[threadgroups_per_grid]], uint sg [[simdgroup_index_in_threadgroup]]            \
++                   TOKEN_INDEX_EXTRA_PARAMETER) {                                                                \
+     device TokenIndexScores *lane = scores + layout[group.z].first;                                              \
+     const auto store = [&](thread const float (&score)[kTileScores], auto cell, uint row, uint end, uint step) { \
+       _Pragma("unroll") for (ushort e = 0; e < kTileScores; e += 2) {                                            \
+@@ -219,7 +278,7 @@ inline void token_index_tiles(device float *projected, device const SplashLaneRo
+               vec<Score, 2>(score[e], score[e + 1]);                                                             \
+       }                                                                                                          \
+     };                                                                                                           \
+-    token_index_tiles<Sampled>(projected, layout, p, tables, group, groups, sg, store);                          \
++    token_index_tiles<Sampled>(projected, layout, p, tables, group, groups, sg, TOKEN_INDEX_SIMD_LANE, store);   \
+   }
+ TOKEN_INDEX_SCORE(token_index_score, false, float)
+ TOKEN_INDEX_SCORE(token_index_sample, true, half)
+@@ -234,11 +293,11 @@ kernel void token_index_shortlist(device float *projected [[buffer(0)]],
+                                   constant ulong *tables [[buffer(5)]],
+                                   uint3 group [[threadgroup_position_in_grid]],
+                                   uint3 groups [[threadgroups_per_grid]],
+-                                  uint sg [[simdgroup_index_in_threadgroup]]) {
++                                  uint sg [[simdgroup_index_in_threadgroup]] TOKEN_INDEX_EXTRA_PARAMETER) {
+   const uint first = p.first_position[group.z], lane = layout[group.z].first;
+   device const SplashTreeRow *trees = p.trees ? tree + lane : nullptr;
+   token_index_tiles<false>(
+-      projected, layout, p, tables, group, groups, sg,
++      projected, layout, p, tables, group, groups, sg, TOKEN_INDEX_SIMD_LANE,
+       [&](thread const float (&score)[kTileScores], auto cell, uint row, uint end, uint step) {
+         // A lane holds scores of rows y and y + 8.
+         const uint x = cell(0).x, y = row + cell(0).y % 8;
+@@ -278,6 +337,8 @@ kernel void token_index_shortlist(device float *projected [[buffer(0)]],
+         }
+       });
+ }
++#undef TOKEN_INDEX_EXTRA_PARAMETER
++#undef TOKEN_INDEX_SIMD_LANE
+ 
+ constant constexpr uint kSelectThreads = TOKEN_INDEXER_SELECT_THREADS;
+ constant constexpr uint kMostSlot = (1u << TOKEN_INDEXER_SLOT_BITS) - 1;

@@ -1,0 +1,25 @@
+2026-12-28 16:00:23.442 validate-probe[process] Metal GPU Validation Enabled
+Apple M1 Max MTL_SHADER_VALIDATION 1
+token_index_score default required 256 available 384 instrumentation 1 PASS
+token_index_score explicit required 256 available 256 instrumentation 1 PASS
+token_index_sample default required 256 available 384 instrumentation 1 PASS
+token_index_sample explicit required 256 available 256 instrumentation 1 PASS
+token_index_shortlist default required 256 available 384 instrumentation 1 PASS
+token_index_shortlist explicit required 256 available 256 instrumentation 1 PASS
+token_attention_rows_q8_pairs default required 256 available 384 instrumentation 1 PASS
+token_attention_rows_q8_pairs explicit required 256 available 256 instrumentation 1 PASS
+token_attention_rows_bf16_pairs default required 256 available 384 instrumentation 1 PASS
+token_attention_rows_bf16_pairs explicit required 256 available 256 instrumentation 1 PASS
+token_attention_split_q8 default required 256 available 384 instrumentation 1 PASS
+token_attention_split_q8 explicit required 256 available 256 instrumentation 1 PASS
+token_attention_split_bf16 default required 256 available 384 instrumentation 1 PASS
+token_attention_split_bf16 explicit required 256 available 256 instrumentation 1 PASS
+token_index_select default required 512 available 448 instrumentation 1 FAIL
+token_index_select explicit required 512 available 512 instrumentation 1 PASS
+token_index_bound default required 512 available 576 instrumentation 1 PASS
+token_index_bound explicit required 512 available 512 instrumentation 1 PASS
+Failed checks 1
+
+real	0m2.454s
+user	0m0.021s
+sys	0m0.014s

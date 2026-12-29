@@ -1,0 +1,61 @@
+MBP M1 Max macOS 27.3.1 (26C91), confirmed RC2 archive and exact library 83bb6a741906329029d566aeaf10feff4e4b0aaf129f19747211a9cba50c1d65. Exact test a154e9d1b9c15fb9314ffcaf15aef3574d69fa4e. Old 85f51ad7 index-only plain PASS (0), validated FAIL (1) “threadsPerThreadgroup 512 exceeds pipeline 'token_index_select' capability 448”. Patched 5af792ca index-only plain and validated PASS (0), real 16 select + 2 bound dispatches by test loop count plus no-op threshold. Whole patched plain PASS (0, 37 PASS lines). Whole validated index and projection PASS then FAIL (1) compiling token_index_score, 9 constant-expression diagnostics. Zero skips, no validation relaxation. Restart underway, scripts both hash verified. Probe all results below, repeated identical error lines counted by pipeline/mode (198 total).
+splash-1.9.3-m1.rc2-arm64-macos26.tar.gz: OK
+smoke.py: OK
+qualify.py: OK
+splash.metallib: OK
+plain exit=0
+Apple M1 Max MTL_SHADER_VALIDATION unset
+token_index_score default required 256 available 384 PASS
+token_index_score explicit required 256 available 256 PASS
+token_index_sample default required 256 available 384 PASS
+token_index_sample explicit required 256 available 256 PASS
+token_index_shortlist default required 256 available 384 PASS
+token_index_shortlist explicit required 256 available 256 PASS
+token_attention_rows_q8_pairs default required 256 available 768 PASS
+token_attention_rows_q8_pairs explicit required 256 available 256 PASS
+token_attention_rows_bf16_pairs default required 256 available 512 PASS
+token_attention_rows_bf16_pairs explicit required 256 available 256 PASS
+token_attention_split_q8 default required 256 available 704 PASS
+token_attention_split_q8 explicit required 256 available 256 PASS
+token_attention_split_bf16 default required 256 available 512 PASS
+token_attention_split_bf16 explicit required 256 available 256 PASS
+token_index_select default required 512 available 832 PASS
+token_index_select explicit required 512 available 512 PASS
+token_index_bound default required 512 available 1024 PASS
+token_index_bound explicit required 512 available 512 PASS
+Failed checks 0
+validated exit=1
+Apple M1 Max MTL_SHADER_VALIDATION 1
+token_index_score default FAIL error: expression could not be resolved to a constant at device compile time
+token_index_score explicit FAIL error: expression could not be resolved to a constant at device compile time
+token_index_sample default FAIL error: expression could not be resolved to a constant at device compile time
+token_index_sample explicit FAIL error: expression could not be resolved to a constant at device compile time
+token_index_shortlist default FAIL error: expression could not be resolved to a constant at device compile time
+token_index_shortlist explicit FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_rows_q8_pairs default FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_rows_q8_pairs explicit FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_rows_bf16_pairs default FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_rows_bf16_pairs explicit FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_split_q8 default FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_split_q8 explicit FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_split_bf16 default FAIL error: expression could not be resolved to a constant at device compile time
+token_attention_split_bf16 explicit FAIL error: expression could not be resolved to a constant at device compile time
+token_index_select default required 512 available 448 FAIL
+token_index_select explicit required 512 available 512 PASS
+token_index_bound default required 512 available 576 PASS
+token_index_bound explicit required 512 available 512 PASS
+Failed checks 15
+token_attention_rows_bf16_pairs default 18
+token_attention_rows_bf16_pairs explicit 18
+token_attention_rows_q8_pairs default 18
+token_attention_rows_q8_pairs explicit 18
+token_attention_split_bf16 default 18
+token_attention_split_bf16 explicit 18
+token_attention_split_q8 default 18
+token_attention_split_q8 explicit 18
+token_index_sample default 9
+token_index_sample explicit 9
+token_index_score default 9
+token_index_score explicit 9
+token_index_shortlist default 9
+token_index_shortlist explicit 9

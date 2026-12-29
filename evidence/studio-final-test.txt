@@ -1,0 +1,16 @@
+Panel A final test on M1 Max Studio built from git show of fresh original 0479a747 files, output blobs match, reused identical patched backend. All 4 runs passed serially, zero skips. Stdout identical between plain and validated in each mode. Exact threshold bypass, nonuniform winner, sampled bound sentinel and output guard assertions passed. No models or servers touched and no test processes remain.
+
+a154e9d1b9c15fb9314ffcaf15aef3574d69fa4e
+5af792ca655eaf193bd06baf1938057defd11f65
+index-only plain exit=0 PASS=1 skips=0 stderr_bytes=0
+token index bound and selection PASS
+index-only validated exit=0 PASS=1 skips=0 stderr_bytes=85
+2026-12-28 09:58:07.515 token-attention[28082:24853389] Metal GPU Validation Enabled
+token index bound and selection PASS
+whole plain exit=0 PASS=37 skips=0 stderr_bytes=0
+token index bound and selection PASS
+token attention PASS
+whole validated exit=0 PASS=37 skips=0 stderr_bytes=85
+2026-12-28 09:58:15.086 token-attention[28155:24853692] Metal GPU Validation Enabled
+token index bound and selection PASS
+token attention PASS

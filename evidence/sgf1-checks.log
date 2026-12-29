@@ -1,0 +1,8 @@
+smoke-tools.tar.gz: OK
+splash-1.9.3-m1.rc2.sgf1-arm64-macos26.tar.gz: OK
+{
+  "version": "1.9.3-m1.rc2.sgf1",
+  "commit": "3366139877425e9fee89ba506e5b145315d9fdeb",
+  "clean": true
+}
+4158bfd5dd0e30504b11bc45f728c9f2ad9e316b18a667e354dd1884ae6fa401  -

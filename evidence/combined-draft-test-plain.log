@@ -1,0 +1,29 @@
+draft_attention_bf16_split splits 1 PASS
+draft_attention_bf16_split splits 3 PASS
+draft_attention_bf16_split splits 16 PASS
+draft_attention_bf16_split_causal splits 1 PASS
+draft_attention_bf16_split_causal splits 3 PASS
+draft_attention_bf16_split_causal splits 16 PASS
+draft_attention_bf16_split_r16 splits 1 PASS
+draft_attention_bf16_split_r16 splits 3 PASS
+draft_attention_bf16_split_r16 splits 16 PASS
+draft_attention_bf16_split_r16_causal splits 1 PASS
+draft_attention_bf16_split_r16_causal splits 3 PASS
+draft_attention_bf16_split_r16_causal splits 16 PASS
+draft_attention_bf16_split_q16kv2 splits 1 PASS
+draft_attention_bf16_split_q16kv2 splits 3 PASS
+draft_attention_bf16_split_q16kv2 splits 16 PASS
+draft_attention_bf16_split_q16kv2_causal splits 1 PASS
+draft_attention_bf16_split_q16kv2_causal splits 3 PASS
+draft_attention_bf16_split_q16kv2_causal splits 16 PASS
+draft_attention_bf16_split_q16kv2_r16 splits 1 PASS
+draft_attention_bf16_split_q16kv2_r16 splits 3 PASS
+draft_attention_bf16_split_q16kv2_r16 splits 16 PASS
+draft_attention_bf16_split_q16kv2_r16_causal splits 1 PASS
+draft_attention_bf16_split_q16kv2_r16_causal splits 3 PASS
+draft_attention_bf16_split_q16kv2_r16_causal splits 16 PASS
+Draft CPU comparisons: 48 passed
+
+real	0m14.741s
+user	0m14.220s
+sys	0m0.188s

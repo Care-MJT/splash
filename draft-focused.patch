@@ -1,0 +1,31 @@
+diff --git a/dev/tests/engine/draft_attention_metal_test.mm b/dev/tests/engine/draft_attention_metal_test.mm
+index 03b04d8..554e7d1 100644
+--- a/dev/tests/engine/draft_attention_metal_test.mm
++++ b/dev/tests/engine/draft_attention_metal_test.mm
+@@ -1245,6 +1245,26 @@ int main(int argc, char **argv) {
+     if (argc < 2 || argc > 3)
+       throw std::invalid_argument("usage: draft-attention METALLIB [UPSTREAM_METALLIB]");
+     MetalBackend backend(argv[1]);
++    if (std::getenv("SPLASH_DRAFT_FOCUSED")) {
++      // Force every K128 split specialization, even on a machine that plans K64.
++      constexpr auto tile = DraftAttentionTile::K128;
++      uint32_t cases = 0;
++      for (auto shape : {kShapes[0], kShapes[5]})
++        for (uint32_t rows : {8u, 16u})
++          for (bool causal : {false, true}) {
++            shape.rows = rows;
++            shape.causal = causal;
++            for (uint32_t splits : {1u, 3u, DraftAttention::maximumSplits(tile)}) {
++              auto plan = DraftAttention::plan(shape, 3, splits, tile);
++              runCase(backend, plan, {0, 127, 2047});
++              runCase(backend, plan, {2049, 4094, 8191});
++              std::cout << plan.splitPipeline() << " splits " << splits << " PASS\n";
++              cases += 2;
++            }
++          }
++      std::cout << "Draft CPU comparisons: " << cases << " passed\n";
++      return cases == 48 ? 0 : 1;
++    }
+     splash::test::skipUnvalidatableOn(backend.capabilities().isApple7Or8());
+     const ExecutionPlans plans(backend.capabilities(), Int8Activations::Off);
+     const auto boundaryPlan = plans.draftAttention(kShapes[0], kLanes);

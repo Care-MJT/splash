@@ -1,0 +1,6 @@
+test_the_clients_send_the_mix_spread_and_give_some_requests_up (dev.tests.tools.test_serving_benchmark.LoadScenarioTests.test_the_clients_send_the_mix_spread_and_give_some_requests_up) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.879s
+
+OK

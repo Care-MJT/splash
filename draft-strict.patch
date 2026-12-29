@@ -1,0 +1,44 @@
+--- a/dev/tests/engine/draft_attention_metal_test.mm
++++ b/dev/tests/engine/draft_attention_metal_test.mm
+@@ -1245,15 +1245,14 @@
+     if (argc < 2 || argc > 3)
+       throw std::invalid_argument("usage: draft-attention METALLIB [UPSTREAM_METALLIB]");
+     MetalBackend backend(argv[1]);
+-    splash::test::skipUnvalidatableOn(backend.capabilities().isApple7Or8());
++    // Strict diagnostic. Propagate all compiler errors, including Apple7/8 validation failures.
+     const ExecutionPlans plans(backend.capabilities(), Int8Activations::Off);
+     const auto boundaryPlan = plans.draftAttention(kShapes[0], kLanes);
+     if (argc == 3 && boundaryPlan.tile() != DraftAttentionTile::K128)
+       throw std::invalid_argument("an upstream metallib comparison requires Apple9 or newer");
+     planGeometry(plans);
+     const std::vector<uint32_t> boundaries = tiled(std::array<uint32_t, 8>{63, 64, 65, 127, 128, 129, 2047, 2049}, kLanes);
+-    // A case whose pipeline shader validation cannot compile is skipped (splash::test::unlessUnvalidatable).
+-    splash::test::unlessUnvalidatable("tile boundaries", [&] {
++    {
+       const auto boundaryOutput = runCase(backend, boundaryPlan, boundaries);
+       if (argc == 3) {
+         MetalBackend upstream(argv[2]);
+@@ -1261,15 +1260,19 @@
+                 "draft attention output bits differ from upstream at a tile boundary");
+         std::cout << "draft attention tile boundaries match upstream bitwise\n";
+       }
+-    });
+-    // Each check of a shape is its own case, skipped where shader validation cannot compile its pipeline
+-    // (splash::test::unlessUnvalidatable).
++    }
+     for (const auto shape : kShapes) {
+       const auto tile = plans.draftAttention(shape, 1).tile();
+       const auto splitCounts = splitCountsOf(tile);
+       const std::string hidden = "hidden size " + std::to_string(shape.hiddenSize);
+       const auto check = [&](const std::string &what, auto run) {
+-        splash::test::unlessUnvalidatable(hidden + ", " + what, run);
++        try {
++          run();
++        } catch (const std::exception &error) {
++          const auto plan = plans.draftAttention(shape, 1);
++          throw std::runtime_error(hidden + ", " + what + ", planned split " + plan.splitPipeline() +
++                                   " | " + error.what());
++        }
+       };
+       check("host lengths", [&] { hostLengths(backend, shape, tile, splitCounts); });
+       check("buffer extents", [&] { bufferExtents(backend, shape, plans); });

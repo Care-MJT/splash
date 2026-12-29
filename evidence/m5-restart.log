@@ -1,0 +1,68 @@
+verified splash-1.9.3-m1.rc2.sgf1-arm64-macos26.tar.gz
+Splash 1.9.3-m1.rc2.sgf1
+verified NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
+verified NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00002-of-00002.gguf
+verified config.json
+verified model.safetensors
+cold startup {'states': 0, 'kv_blocks': 0, 'bytes': 0, 'left_behind': 0}
+cold answer 6127 {'cached_tokens': 0, 'prefix_tokens': 0, 'state_source': None, 'lost_state': False, 'reuse_end': 'nothing_matched', 'reuse_end_tokens': 0}
+replay startup {'states': 1, 'kv_blocks': 65, 'bytes': 25739264, 'left_behind': 0}
+replay answer 6127 {'cached_tokens': 2080, 'prefix_tokens': 2080, 'state_source': 'disk', 'lost_state': False, 'reuse_end': 'prefix_end', 'reuse_end_tokens': 2080}
+disk state hits 1 restored 2080 reused 2080
+PASS restart
+2026-12-28 16:09:56 Loading · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL
+2026-12-28 16:09:57 Warming up · 0 of 11 steps
+2026-12-28 16:09:56 Weights loaded in 0.66 s.
+2026-12-28 16:09:57 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+2026-12-28 16:09:57 SSD cache: up to 18.2 GiB of persistent files in <isolated>/prefix-cache/<id> (a quarter of the 73.0 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 176 KiB and states of 13 MiB, a state's write staging through 13 MiB of the memory plan; --max-cache-disk 0 turns it off.
+2026-12-28 16:09:57 Table token_embd.weight streams from its file: 816 MiB stay on the SSD; row cache of 4096 rows in 13 MiB, the most --ple-memory auto takes; 32 readers.
+2026-12-28 16:09:57 Routed experts stream from their files: 2246 slots for 14336 experts (15%) in 7159 MiB, a store of 8190 MiB in 1 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8190 MiB, being all of it.
+2026-12-28 16:09:57 Persistent cache <isolated>/prefix-cache/<id>: took back 0 restore points over 0 KV blocks (0 MiB); left 0 copies behind.
+2026-12-28 16:09:57 Runtime precision on GPU family 10 with 40 cores: weights original, as their files store them (--weights), KV cache int8 (--kv-format), cached states int8 (--cached-states), activations auto, int8 in prefill chunks of more than 64 rows (--activations).
+2026-12-28 16:09:57 Warming up · 1 of 11 steps
+2026-12-28 16:09:57 Warming up · 2 of 11 steps
+2026-12-28 16:09:57 Warming up · 3 of 11 steps
+2026-12-28 16:09:57 Warming up · 4 of 11 steps
+2026-12-28 16:09:57 Chat template · renders later system messages in place, declares later tools with the top-level tools, generation prompt 0 tokens
+2026-12-28 16:09:57 Warming up · 5 of 11 steps
+2026-12-28 16:09:58 Warming up · 6 of 11 steps
+2026-12-28 16:09:58 Warming up · 7 of 11 steps
+2026-12-28 16:09:58 Warming up · 8 of 11 steps
+2026-12-28 16:09:58 Warming up · 9 of 11 steps
+2026-12-28 16:09:58 Warming up · 10 of 11 steps
+2026-12-28 16:09:58 Warming up · 11 of 11 steps
+2026-12-28 16:09:58 Ready · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL · context 8K · text only · http://127.0.0.1:50518
+2026-12-28 16:09:59 Started · request 1 · input 2,086 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:09:59 TTFT of request 1: 623.651 ms: own prefill 622.845, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.806042
+2026-12-28 16:10:00 Done · request 1 · input 2,086 · cached 0 · output 21 · TTFT 0.6s · 63.5 tok/s · 2.4 tok/cycle
+2026-12-28 16:10:00 Stopping · running requests get up to 5 s to finish; a second stop signal ends them now
+2026-12-28 16:10:00 Stopping · releasing engine resources
+
+2026-12-28 16:10:01 Loading · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL
+2026-12-28 16:10:02 Weights loaded in 0.66 s.
+2026-12-28 16:10:02 Warming up · 0 of 11 steps
+2026-12-28 16:10:02 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+2026-12-28 16:10:02 SSD cache: up to 18.2 GiB of persistent files in <isolated>/prefix-cache/<id> (a quarter of the 73.0 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 176 KiB and states of 13 MiB, a state's write staging through 13 MiB of the memory plan; --max-cache-disk 0 turns it off.
+2026-12-28 16:10:02 Table token_embd.weight streams from its file: 816 MiB stay on the SSD; row cache of 4096 rows in 13 MiB, the most --ple-memory auto takes; 32 readers.
+2026-12-28 16:10:02 Routed experts stream from their files: 2246 slots for 14336 experts (15%) in 7159 MiB, a store of 8190 MiB in 1 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 8190 MiB, being all of it.
+2026-12-28 16:10:02 Persistent cache <isolated>/prefix-cache/<id>: took back 1 restore points over 65 KV blocks (24 MiB); left 0 copies behind.
+2026-12-28 16:10:02 Runtime precision on GPU family 10 with 40 cores: weights original, as their files store them (--weights), KV cache int8 (--kv-format), cached states int8 (--cached-states), activations auto, int8 in prefill chunks of more than 64 rows (--activations).
+2026-12-28 16:10:02 Warming up · 1 of 11 steps
+2026-12-28 16:10:02 Warming up · 2 of 11 steps
+2026-12-28 16:10:02 Warming up · 3 of 11 steps
+2026-12-28 16:10:02 Chat template · renders later system messages in place, declares later tools with the top-level tools, generation prompt 0 tokens
+2026-12-28 16:10:03 Warming up · 4 of 11 steps
+2026-12-28 16:10:04 Warming up · 5 of 11 steps
+2026-12-28 16:10:04 Warming up · 6 of 11 steps
+2026-12-28 16:10:04 Warming up · 7 of 11 steps
+2026-12-28 16:10:04 Warming up · 8 of 11 steps
+2026-12-28 16:10:04 Warming up · 9 of 11 steps
+2026-12-28 16:10:04 Warming up · 10 of 11 steps
+2026-12-28 16:10:04 Warming up · 11 of 11 steps
+2026-12-28 16:10:04 Ready · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL · context 8K · text only · http://127.0.0.1:50518
+2026-12-28 16:10:04 Started · request 1 · input 2,086 · cached 2,080 · reuse ended: prompt parts from the cache at 2,080 · effort absent
+2026-12-28 16:10:04 TTFT of request 1: 74.028 ms: own prefill 68.3275, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 5.70054
+2026-12-28 16:10:04 Done · request 1 · input 2,086 · cached 2,080 · output 21 · TTFT 0.1s · 67.1 tok/s · 2.4 tok/cycle
+2026-12-28 16:10:04 Stopping · running requests get up to 5 s to finish; a second stop signal ends them now
+2026-12-28 16:10:04 Stopping · releasing engine resources
+

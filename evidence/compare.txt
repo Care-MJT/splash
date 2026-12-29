@@ -1,0 +1,5 @@
+src/build decode/draft.air 27 27 changed 8 draft_attention_bf16_split draft_attention_bf16_split_causal draft_attention_bf16_split_q16kv2 draft_attention_bf16_split_q16kv2_causal draft_attention_bf16_split_q16kv2_r16 draft_attention_bf16_split_q16kv2_r16_causal draft_attention_bf16_split_r16 draft_attention_bf16_split_r16_causal
+src/build shared/token_attention.air 11 11 changed 4 token_attention_rows_bf16_pairs token_attention_rows_q8_pairs token_attention_split_bf16 token_attention_split_q8
+build-stock shared/token_indexer.air 7 7 changed 0
+src/build shared/token_indexer.air 7 7 changed 3 token_index_sample token_index_score token_index_shortlist
+Units 72 [byte-identical single-unit libraries, changed normalized functions] {'build-stock': [71, 0], 'src/build': [69, 15]}

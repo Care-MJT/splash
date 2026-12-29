@@ -1,0 +1,37 @@
+token index bound and selection PASS
+projection PASS
+Table16 PASS
+Table16F PASS
+int8 step after 0: largest error 0.000217965 PASS
+int8 step after 126: largest error 0.000128504 PASS
+int8 step after 2040: largest error 4.74877e-05 PASS
+int8 step after 2047: largest error 5.10009e-05 PASS
+int8 step after 2048: largest error 5.24004e-05 PASS
+int8 step after 40000: largest error 6.15811e-05 PASS
+int8 step after 131072: largest error 8.77762e-05 PASS
+int8 step after 1048000: largest error 0.000154504 PASS
+int8 prompt after 1900: largest error 7.87707e-05 PASS
+int8 prompt after 40000: largest error 9.31506e-05 PASS
+int8 prompt after 5000: largest error 7.48556e-05 PASS
+int8 prompt after 20000: largest error 9.38215e-05 PASS
+int8 step after 12500: largest error 4.64406e-05 PASS
+int8 rows alone and in trees after 100 PASS
+int8 rows alone and in trees after 2044 PASS
+int8 rows alone and in trees after 20000 PASS
+bf16 step after 0: largest error 0.000205679 PASS
+bf16 step after 126: largest error 8.5673e-05 PASS
+bf16 step after 2040: largest error 2.65574e-05 PASS
+bf16 step after 2047: largest error 2.65574e-05 PASS
+bf16 step after 2048: largest error 2.70974e-05 PASS
+bf16 step after 40000: largest error 3.16887e-05 PASS
+bf16 step after 131072: largest error 5.66559e-05 PASS
+bf16 step after 1048000: largest error 0.000188589 PASS
+bf16 prompt after 1900: largest error 3.88815e-05 PASS
+bf16 prompt after 40000: largest error 4.36067e-05 PASS
+bf16 prompt after 5000: largest error 3.86536e-05 PASS
+bf16 prompt after 20000: largest error 4.62489e-05 PASS
+bf16 step after 12500: largest error 2.74411e-05 PASS
+bf16 rows alone and in trees after 100 PASS
+bf16 rows alone and in trees after 2044 PASS
+bf16 rows alone and in trees after 20000 PASS
+token attention PASS

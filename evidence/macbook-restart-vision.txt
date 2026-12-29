@@ -1,0 +1,22 @@
+M1 Max MacBook Pro, 64 GiB, macOS 27.3.1 (26C91)
+Local CLI at 3366139877425e9fee89ba506e5b145315d9fdeb
+Archive SHA-256 c1026ec8b42c42fd808c7fcc1e73ac3fded84449c8998901e47e3905de4f217b
+BF16 projector SHA-256 6bbdcc3e5c69bc909d19fbd9f7eaaf35096018354398ec723198d932b0b1087b
+
+These are excerpts from the two runs on the MacBook. The times include file checks and shutdown. A local file search ran during the restart test. Use this run to check state reuse only.
+
+--restart exit 0, 117.764 s
+Cold and replay both answered 6127 on 2086 tokens.
+Cold 0 states, 0 cached.
+Replay 1 state, 65 KV blocks, 25739264 bytes, left_behind=0
+state_source=disk lost_state=False
+disk state hits 1 restored 2080 reused 2080
+
+--mmproj exit 0, 112.182 s
+answer 42 prompt 29 cached 0
+answer 42 prompt 29 cached 0
+nested off and none agree at low
+answer red prompt 185 cached 0
+answer blue prompt 185 cached 0
+answer 42 prompt 29 cached 0
+PASS text/image/image/text

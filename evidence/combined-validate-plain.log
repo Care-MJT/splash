@@ -1,0 +1,24 @@
+Apple M1 Max MTL_SHADER_VALIDATION unset
+token_index_score default required 256 available 576 instrumentation 2 PASS
+token_index_score explicit required 256 available 256 instrumentation 2 PASS
+token_index_sample default required 256 available 384 instrumentation 2 PASS
+token_index_sample explicit required 256 available 256 instrumentation 2 PASS
+token_index_shortlist default required 256 available 576 instrumentation 2 PASS
+token_index_shortlist explicit required 256 available 256 instrumentation 2 PASS
+token_attention_rows_q8_pairs default required 256 available 768 instrumentation 2 PASS
+token_attention_rows_q8_pairs explicit required 256 available 256 instrumentation 2 PASS
+token_attention_rows_bf16_pairs default required 256 available 640 instrumentation 2 PASS
+token_attention_rows_bf16_pairs explicit required 256 available 256 instrumentation 2 PASS
+token_attention_split_q8 default required 256 available 768 instrumentation 2 PASS
+token_attention_split_q8 explicit required 256 available 256 instrumentation 2 PASS
+token_attention_split_bf16 default required 256 available 704 instrumentation 2 PASS
+token_attention_split_bf16 explicit required 256 available 256 instrumentation 2 PASS
+token_index_select default required 512 available 832 instrumentation 2 PASS
+token_index_select explicit required 512 available 512 instrumentation 2 PASS
+token_index_bound default required 512 available 1024 instrumentation 2 PASS
+token_index_bound explicit required 512 available 512 instrumentation 2 PASS
+Failed checks 0
+
+real	0m0.568s
+user	0m0.017s
+sys	0m0.010s

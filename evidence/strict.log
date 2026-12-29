@@ -1,0 +1,6 @@
+2026-12-28 16:03:08.423 draft-strict-test[process] Metal GPU Validation Enabled
+draft_attention_metal_test: PASS
+
+real	9m8.256s
+user	8m49.120s
+sys	0m11.717s

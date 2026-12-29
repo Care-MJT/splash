@@ -1,0 +1,15 @@
+test_the_clients_send_the_mix_spread_and_give_some_requests_up (dev.tests.tools.test_serving_benchmark.LoadScenarioTests.test_the_clients_send_the_mix_spread_and_give_some_requests_up) ... FAIL
+
+======================================================================
+FAIL: test_the_clients_send_the_mix_spread_and_give_some_requests_up (dev.tests.tools.test_serving_benchmark.LoadScenarioTests.test_the_clients_send_the_mix_spread_and_give_some_requests_up)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "./dev/tests/tools/test_serving_benchmark.py", line 2099, in test_the_clients_send_the_mix_spread_and_give_some_requests_up
+    self.assertEqual(samples[0]["t"], 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.04 != 0
+
+----------------------------------------------------------------------
+Ran 1 test in 2.879s
+
+FAILED (failures=1)

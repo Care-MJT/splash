@@ -1,0 +1,57 @@
+verified splash-1.9.3-m1.rc2.sgf1-arm64-macos26.tar.gz
+Splash 1.9.3-m1.rc2.sgf1
+verified NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
+verified NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00002-of-00002.gguf
+verified config.json
+verified model.safetensors
+verified mmproj-BF16.gguf
+answer 42 prompt 29 cached 0
+answer 42 prompt 29 cached 0
+nested off and none agree at low
+answer red prompt 185 cached 0
+answer blue prompt 185 cached 0
+answer 42 prompt 29 cached 0
+PASS text/image/image/text
+2026-12-28 16:10:39 Loading · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL
+2026-12-28 16:10:40 Warming up · 0 of 11 steps
+2026-12-28 16:10:40 Weights loaded in 0.72 s.
+2026-12-28 16:10:40 Decode cycles verify the rows their cost line's floor passes (--verify-rows auto): greedy and seeded outputs can differ from run to run.
+2026-12-28 16:10:40 SSD cache: up to 18.3 GiB of temporary files in <isolated>/ (a quarter of the 73.0 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 176 KiB and states of 13 MiB, a state's write staging through 13 MiB of the memory plan; --max-cache-disk 0 turns it off.
+2026-12-28 16:10:40 Table token_embd.weight streams from its file: 816 MiB stay on the SSD; row cache of 4096 rows in 13 MiB, the most --ple-memory auto takes; 32 readers.
+2026-12-28 16:10:40 Routed experts stream from their files: 3246 slots for 14336 experts (22%) in 10346 MiB, a store of 11377 MiB in 5 chunks, the 8192 MiB --expert-memory sets in whole slots and chunks; it gives none back, its floor, 11377 MiB, being all of it; until an image comes 3187 MiB of them are the vision tower's.
+2026-12-28 16:10:41 Runtime precision on GPU family 10 with 40 cores: weights original, as their files store them (--weights), KV cache int8 (--kv-format), cached states int8 (--cached-states), activations auto, int8 in prefill chunks of more than 64 rows (--activations).
+2026-12-28 16:10:41 Warming up · 1 of 11 steps
+2026-12-28 16:10:41 Warming up · 2 of 11 steps
+2026-12-28 16:10:41 Warming up · 3 of 11 steps
+2026-12-28 16:10:41 Warming up · 4 of 11 steps
+2026-12-28 16:10:41 Chat template · renders later system messages in place, declares later tools with the top-level tools, generation prompt 0 tokens
+2026-12-28 16:10:41 Warming up · 5 of 11 steps
+2026-12-28 16:10:42 Warming up · 6 of 11 steps
+2026-12-28 16:10:42 Warming up · 7 of 11 steps
+2026-12-28 16:10:42 Warming up · 8 of 11 steps
+2026-12-28 16:10:42 Warming up · 9 of 11 steps
+2026-12-28 16:10:42 Warming up · 10 of 11 steps
+2026-12-28 16:10:42 Warming up · 11 of 11 steps
+2026-12-28 16:10:42 Ready · unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL · context 8K · http://127.0.0.1:50632
+2026-12-28 16:10:42 Reasoning effort · off is served as low: unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL knows no off
+2026-12-28 16:10:42 Reasoning effort · none is served as low: unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF:UD-Q4_K_XL knows no none
+2026-12-28 16:10:42 Started · request 1 · input 29 · cached 0 · reuse ended: nothing matched · effort high → none
+2026-12-28 16:10:42 TTFT of request 1: 124.621 ms: own prefill 123.851, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.770251
+2026-12-28 16:10:43 Done · request 1 · input 29 · cached 0 · output 16 · TTFT 0.1s · 94.6 tok/s · 2.5 tok/cycle
+2026-12-28 16:10:43 Started · request 2 · input 29 · cached 0 · reuse ended: nothing matched · effort high → none (chat_template_kwargs)
+2026-12-28 16:10:43 TTFT of request 2: 111.007 ms: own prefill 110.894, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.112375
+2026-12-28 16:10:43 Done · request 2 · input 29 · cached 0 · deduplicated 32 · output 16 · TTFT 0.1s · 102.1 tok/s · 2.5 tok/cycle
+2026-12-28 16:10:43 Expert store gave back 4 chunks of 3187 MiB on loan, in 169.5 ms: 660 experts moved below them and 1000 evicted; 1 of 1 chunks hold 2246 slots.
+2026-12-28 16:10:43 Vision tower loaded for the first image, 3187 MiB in 414 ms.
+2026-12-28 16:10:43 Started · request 3 · input 185 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:10:44 TTFT of request 3: 684.131 ms: own prefill 683.423, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.708168
+2026-12-28 16:10:44 Done · request 3 · input 185 · cached 0 · output 20 · TTFT 0.7s · 89.0 tok/s · 2.4 tok/cycle
+2026-12-28 16:10:44 Started · request 4 · input 185 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:10:44 TTFT of request 4: 256.613 ms: own prefill 256.136, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.476666
+2026-12-28 16:10:44 Done · request 4 · input 185 · cached 0 · output 20 · TTFT 0.3s · 95.4 tok/s · 2.4 tok/cycle
+2026-12-28 16:10:44 Started · request 5 · input 29 · cached 0 · reuse ended: nothing matched · effort absent
+2026-12-28 16:10:44 TTFT of request 5: 132.005 ms: own prefill 131.904, claim wait 0, decode 0, other prefill 0, unit wait 0, rest 0.101
+2026-12-28 16:10:45 Done · request 5 · input 29 · cached 0 · output 20 · TTFT 0.1s · 75.8 tok/s · 2.1 tok/cycle
+2026-12-28 16:10:45 Stopping · running requests get up to 5 s to finish; a second stop signal ends them now
+2026-12-28 16:10:45 Stopping · releasing engine resources
+
